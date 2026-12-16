@@ -28,10 +28,24 @@ for verified behavior and [design](../design.md) for open choices.
 
 See the [asset workflow](../testing-and-tools.md#pawn-asset-workflow) and
 [front](../../models/preview.png) and [rear](../../models/rear.png) views.
-The guards use articulated rigid armor and a skinned cloak, not a fully
-skinned humanoid. The board reuses guards between moves within a scene.
-The lead checked 501 samples per faction and move distance (one square,
-diagonal, two squares) for planted ankle height and pelvis continuity.
+This earlier pass articulated rigid armor and skinned the cloak. The board
+reuses guards between moves within a scene.
+
+## Humanoid pawn pass
+
+| Work | Responsible agent | Status |
+| --- | --- | --- |
+| Weighted body and recessed faces beneath the helms | anatomy (6.1 Terra) | Integrated; revised face after visual review |
+| Woven fabric, leather and metal texture maps | textiles (6.1 Terra) | Integrated; Node export and reload passed |
+| Loop-safe animation baking and rig checks | motion (6.1 Terra) | Passed for both factions |
+| Skeleton, asset export, integration, previews and verification | lead | Done; inspected front, rear and marching poses, reloaded both GLBs and checked a diagonal capture in Chrome |
+
+Both guards now have a 15-bone padded body beneath rigid plates, a separately
+skinned cloak and a modeled face inside the visor. The meshes and textures
+are generated in code, not hand-sculpted production assets. The
+[rig check](../../check-pawns.mjs) samples 1,001 poses at each of three move
+distances per faction. In Chrome, after 1. e4 d5 2. exd5, the white pawn
+turned 45 degrees during travel and faced forward again on d5.
 
 ## Follow-ups
 

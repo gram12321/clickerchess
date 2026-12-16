@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { createPawn, animatePawn } from './pawn';
+import { disposeGuardTextures } from './guardTextures';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const canvas = document.querySelector('canvas')!;
 const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
@@ -12,6 +14,14 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.13;
 const scene = new THREE.Scene();
+// Broad reflected softboxes give the metal a readable edge between highlights.
+const room = new RoomEnvironment();
+const generator = new THREE.PMREMGenerator(renderer);
+const reflection = generator.fromScene(room, .04);
+scene.environment = reflection.texture;
+scene.environmentIntensity = .16;
+room.dispose();
+generator.dispose();
 const camera = new THREE.PerspectiveCamera(32,1,.01,50);
 const orbit = new OrbitControls(camera,canvas);
 orbit.target.set(0,.71,0);
@@ -19,7 +29,7 @@ orbit.enablePan = false;
 orbit.minDistance = 1;
 orbit.maxDistance = 8;
 const render = () => renderer.render(scene,camera);
-scene.add(new THREE.HemisphereLight(0xcbdfff,0x948778,1.35));
+scene.add(new THREE.HemisphereLight(0xcbdfff,0x948778,.72));
 function light(x:number,y:number,z:number,color:number, intensity:number) {
   const lamp = new THREE.DirectionalLight(color,intensity);
   lamp.position.set(x,y,z);
@@ -32,8 +42,8 @@ function light(x:number,y:number,z:number,color:number, intensity:number) {
   }
   scene.add(lamp);
 }
-light(-4,5,2.7,0xffead1,3.8);
-light(2,2,-3,0xc0dcff,4.2);
+light(-4,5,2.7,0xffead1,3.1);
+light(2,2,-3,0xc0dcff,3.6);
 const pawns: THREE.Group[] = [];
 const pair = new THREE.Group();
 scene.add(pair);
@@ -43,7 +53,7 @@ for (const color of ['white','black'] as const) {
   const side = color === 'white' ? -1 : 1;
   const stand = new THREE.Group();
   stand.position.x = side*.55;
-  stand.rotation.y = Math.PI-side*.28;
+  stand.rotation.y = Math.PI-side*.36;
   stand.add(pawn);
   pair.add(stand);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(.456,.48,.055,64),
@@ -69,7 +79,7 @@ orbit.addEventListener('change',render);
 const observer = new ResizeObserver(() => {
   camera.aspect = canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
-  camera.position.set(0,1.1,Math.max(3.12,4/camera.aspect));
+  camera.position.set(0,.96,Math.max(3.12,4/camera.aspect));
   orbit.update();
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   render();
@@ -79,6 +89,8 @@ if (import.meta.hot) import.meta.hot.dispose(() => {
   renderer.setAnimationLoop(null);
   observer.disconnect();
   orbit.dispose();
+  disposeGuardTextures(scene);
+  reflection.dispose();
   scene.traverse(node => {
     if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
     if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
@@ -105,6 +117,6 @@ motion.onclick = () => {
 renderer.setAnimationLoop(time => {
   const t = (time%1500)/1500;
   if (document.hidden || (reduced.matches && !marching)) return;
-  for (const pawn of pawns) animatePawn(pawn,time/1000,marching ? t : null);
+  for (const pawn of pawns) animatePawn(pawn,time/1000,marching ? THREE.MathUtils.smoothstep(t,0,1) : null);
   render();
 });

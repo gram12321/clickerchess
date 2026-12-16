@@ -1,8 +1,9 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { fitGuardFace } from './guardFace.ts';
 
 /** Local origin at the collar, looking down -Z. All dimensions in board squares. */
-export function fitHelm(head: THREE.Group, light: boolean): void {
+export function fitHelm(head: THREE.Object3D, light: boolean): void {
   const steel = light ? 0xb9cddc : 0x424553;
   const bevel = light ? 0xe7f4ff : 0x85818e;
   const brass = light ? 0xffc66b : 0xab7152;
@@ -36,8 +37,8 @@ export function fitHelm(head: THREE.Group, light: boolean): void {
     shell([[.115,.018],[.125,.055],[.124,.142]], bevel, 1.08, .74, side * 2.03);
     plate(new THREE.SphereGeometry(.012, 8, 6).translate(side * .119,.113,-.043), brass);
   }
-  shell([[.066,.001],[.106,.037],[.115,.085],[.108,.094]], steel, 1.29, 2.28, Math.PI);
-  shell([[.116,.084],[.112,.091]], bevel, 1.3, 2.28, Math.PI);
+  shell([[.066,.001],[.106,.037],[.115,.076],[.108,.083]], steel, 1.29, 2.28, Math.PI);
+  shell([[.116,.075],[.112,.082]], bevel, 1.3, 2.28, Math.PI);
   for (const side of [-1,1]) {
     for (let i = 1; i <= 3; i++) {
       const a = i * .19;
@@ -100,6 +101,7 @@ export function fitHelm(head: THREE.Group, light: boolean): void {
         .rotateZ(side * .24).translate(side * .048,.107,-.107), bevel);
     }
   }
+  fitGuardFace(head, light);
   const armor = new THREE.Mesh(mergeGeometries(plating), new THREE.MeshStandardMaterial({
     metalness: .48, roughness: .34, vertexColors: true, side: THREE.DoubleSide,
   }));
@@ -146,4 +148,3 @@ export function fitHelm(head: THREE.Group, light: boolean): void {
   plume.castShadow = plume.receiveShadow = true;
   head.add(plume);
 }
-

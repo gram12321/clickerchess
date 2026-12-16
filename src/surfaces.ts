@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { guardTextures } from './guardTextures.ts';
 
 /** Bake wear into the model so it survives export without custom shaders. */
 export function weatherGuard(root: THREE.Group): void {
@@ -6,7 +7,8 @@ export function weatherGuard(root: THREE.Group): void {
   const worldToGuard = root.matrixWorld.clone().invert();
   const modelMatrix = new THREE.Matrix4();
   const point = new THREE.Vector3();
-  const materials = new Map<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+  const materials = new Map<THREE.MeshStandardMaterial, Map<string, THREE.MeshStandardMaterial>>();
+  const textures = new Map<string, ReturnType<typeof guardTextures>>();
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || !(object.material instanceof THREE.MeshStandardMaterial)) return;
@@ -41,6 +43,13 @@ export function weatherGuard(root: THREE.Group): void {
       if (channels === 4) colors[offset + 3] = previous.getW(i);
     }
 
+    // Paint stays in vertex colors, so the existing heraldic designs remain intact.
+    // The soft body and mantle use fabric; dark brown props and boots use hide.
+    const surface = material.metalness > .25 ? 'steel'
+      : object.name.includes('Leather') || object.name.includes('boot')
+        || (material.color.r > material.color.g * 1.35 && material.color.g > material.color.b * 1.15
+          && material.color.r < .3) ? 'leather' : 'fabric';
+
     // Leave shared source geometry and its paint intact for other models.
     object.geometry = geometry.clone();
     // At collapsed lathe poles a zero-length normal is invalid in glTF.
@@ -50,12 +59,36 @@ export function weatherGuard(root: THREE.Group): void {
       if (point.lengthSq() < 1e-10) normals.setXYZ(i,0,position.getY(i) < 0 ? -1 : 1,0);
     }
     object.geometry.setAttribute('color', new THREE.BufferAttribute(colors, channels));
-    if (!materials.has(material)) {
-      const finish = material.clone();
-      finish.vertexColors = true;
-      materials.set(material, finish);
+    if (!object.geometry.getAttribute('uv')) {
+      // Custom cloak/helm meshes lack UVs. Project in local space at a consistent
+      // physical scale; this also works on skinned meshes without changing weights.
+      const uv = new Float32Array(position.count * 2);
+      for (let i = 0; i < position.count; i++) {
+        uv[i * 2] = position.getX(i) / .3;
+        uv[i * 2 + 1] = position.getY(i) / .3;
+      }
+      object.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     }
-    object.material = materials.get(material);
+    let finishes = materials.get(material);
+    if (!finishes) {
+      finishes = new Map();
+      materials.set(material, finishes);
+    }
+    let finish = finishes.get(surface);
+    if (!finish) {
+      finish = material.clone();
+      finish.vertexColors = true;
+      if (object.name !== 'Face in visor') {
+        const pair = textures.get(surface) ?? guardTextures(surface);
+        textures.set(surface, pair);
+        finish.map = pair.map;
+        finish.normalMap = pair.normalMap;
+        // glTF convention for meshes using derivative rather than authored tangents.
+        finish.normalScale.y = -1;
+      }
+      finishes.set(surface, finish);
+    }
+    object.material = finish;
   });
 }
 

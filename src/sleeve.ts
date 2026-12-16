@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Three independent rigid meshes. The palm is the attachment point for props. */
-export function createArm(body: THREE.Group, side: number, light: boolean) {
+export function createArm(body: THREE.Object3D, side: number, light: boolean) {
   const suffix = side < 0 ? '.L' : '.R';
   const steel = light ? 0xb9cddc : 0x424553;
   const bevel = light ? 0xe7f4ff : 0x85818e;
@@ -41,8 +41,8 @@ export function createArm(body: THREE.Group, side: number, light: boolean) {
   function oval(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
     tint(new THREE.SphereGeometry(1, 10, 7).scale(w, h, d).translate(side * x, y, z), color);
   }
-  function joint(parent: THREE.Group, name: string, x: number, y: number) {
-    const pivot = new THREE.Group();
+  function joint(parent: THREE.Object3D, name: string, x: number, y: number) {
+    const pivot = new THREE.Bone();
     pivot.name = name + suffix;
     pivot.position.set(x, y, 0);
     const mesh = new THREE.Mesh(mergeGeometries(parts), finish);
@@ -55,7 +55,6 @@ export function createArm(body: THREE.Group, side: number, light: boolean) {
 
   // The bell-shaped silver shell overlaps its sliding lames. The dark shoulder
   // lifts the outer edge into a crest, with a higher guard on the shield side.
-  oval(wool, 0, -.118, 0, .068, .135, .071);
   const crest = light ? .16 : side < 0 ? .62 : .34;
   shoulderPlate(steel, crest, [.066,-.042],[.101,-.048],[.109,-.035],[.107,-.004],
     [.097,.025],[.076,.054],[.04,.071],[0,.077]);
@@ -80,7 +79,6 @@ export function createArm(body: THREE.Group, side: number, light: boolean) {
   shell(hide, [.058, -.192], [.065, -.173]);
   const shoulder = joint(body, 'Arm', side * .205, .33);
 
-  oval(seam, 0, 0, 0, .057, .059, .054);
   oval(steel, .027, 0, .012, .044, .065, .058);
   oval(brass, .07, 0, .012, .006, .011, .011);
   shell(steel, [.037, -.181], [.044, -.123], [.058, -.072], [.06, -.044], [.048, -.034]);

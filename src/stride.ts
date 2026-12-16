@@ -1,10 +1,10 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Neutral rig: both segments point down, toes face -Z, sole is 0.07 below the ankle. */
-export function createLeg(parent: THREE.Group, side: number, light: boolean) {
-  function joint(owner: THREE.Group, name: string, x: number, y: number) {
-    const pivot = new THREE.Group();
+export function createLeg(parent: THREE.Object3D, side: number, light: boolean) {
+  function joint(owner: THREE.Object3D, name: string, x: number, y: number) {
+    const pivot = new THREE.Bone();
     pivot.name = name + (side < 0 ? '.L' : '.R');
     pivot.position.set(x, y, 0);
     owner.add(pivot);
@@ -32,7 +32,7 @@ export function createLeg(parent: THREE.Group, side: number, light: boolean) {
     if (!shape.index) shape.setIndex(Array.from({ length: count }, (_, i) => i));
     parts.push(shape);
   }
-  function finish(pivot: THREE.Group, material: THREE.Material, name: string) {
+  function finish(pivot: THREE.Object3D, material: THREE.Material, name: string) {
     const mesh = new THREE.Mesh(mergeGeometries(parts), material);
     mesh.name = name;
     mesh.castShadow = mesh.receiveShadow = true;
@@ -59,21 +59,26 @@ export function createLeg(parent: THREE.Group, side: number, light: boolean) {
     add(new THREE.SphereGeometry(.006, 8, 6).translate(x, y, z), brass);
   }
 
-  form(lining, [-.316,0,0],[-.28,.054,.06],[-.212,.06,.07],[-.137,.077,.088],
-    [-.073,.086,.099,.009],[0,.081,.082,.01],[.039,0,0]);
   form(leather, [-.24,.063,.071],[-.218,.066,.075]);
-  finish(hip, soft, 'Padded chausses');
+  finish(hip, soft, 'Leather thigh strap');
   form(steel, [-.21,.061,.071],[-.195,.071,.082],[-.138,.082,.094],
     [-.112,.084,.098],[-.102,.078,.09]);
   form(brass, [-.196,.072,.083],[-.187,.074,.085]);
   stud(side * .056,-.164,-.059);
   finish(hip, armor, 'Cuisses');
 
-  add(new THREE.SphereGeometry(.061, 16, 10), lining);
-  form(leather, [-.31,.04,.05],[-.24,.044,.052],[-.133,.06,.07,.01],[-.025,.05,.058]);
-  finish(knee, soft, 'Knee padding and boot');
+  form(leather, [-.305,.037,.045],[-.24,.036,.045],[-.133,.051,.059,.009],[-.025,.05,.058]);
+  finish(knee, soft, 'Leather boot');
   // Overlapping floating knee cup, flared outer wing and hinge pin.
-  add(new THREE.SphereGeometry(1, 16, 10).scale(.069,.067,.05).translate(0,0,-.038), steel);
+  const cup = new THREE.SphereGeometry(1, 24, 16);
+  const points = cup.attributes.position;
+  for (let i=0; i<points.count; i++) {
+    const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+    const ridge = Math.max(0,-z) * Math.exp(-Math.abs(x)*6);
+    points.setXYZ(i,.068*x*(1+.18*y),.071*y-.013*ridge,-.035+.045*z-.019*ridge);
+  }
+  cup.computeVertexNormals();
+  add(cup, steel);
   add(new THREE.OctahedronGeometry(1).scale(.022,.061,.055).translate(side*.063,0,-.012), edge);
   stud(side*.083,0,-.012);
   for (const sign of [-1,1]) stud(sign*.043,.008,-.077);

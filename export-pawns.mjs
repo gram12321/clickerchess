@@ -1,9 +1,9 @@
+import './node-pawn-images.mjs';
 import { createPawn } from './src/pawn.ts';
 import { clips } from './src/pawnClips.ts';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
-globalThis.FileReader=class { async readAsArrayBuffer(blob){this.result=await blob.arrayBuffer();this.onloadend()} };
 mkdirSync('models',{recursive:true});
 for(const color of ['white','black']){
  const pawn=createPawn({color,type:'pawn'});

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { getLegalMoves, type Game, type Piece } from './chess';
 import { animatePawn, createCharacter } from './characters3d';
 import { createBattlefieldCamera } from './battlefieldCamera';
+import { disposeGuardTextures } from './guardTextures';
 import './battlefield.css';
 import './battlefield-camera.css';
 
@@ -13,6 +14,7 @@ const files = 'abcdefgh';
 const position = (square: string) => new THREE.Vector3(files.indexOf(square[0]) - 3.5, 0.23, 4.5 - Number(square[1]));
 
 function disposeObject(object: THREE.Object3D) {
+  disposeGuardTextures(object);
   object.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       if (child instanceof THREE.SkinnedMesh) child.skeleton.dispose();
@@ -145,7 +147,12 @@ function createScene(host: HTMLDivElement, initial: Game, select: (square: strin
       const model = place(previous.board[capturedSquare]!, capturedSquare);
       animated.push({ model, from: position(capturedSquare), to: position(capturedSquare), capture: true });
     }
-    animationDuration = moving?.type === 'pawn' && last ? 950 + 420 * (position(last.from).distanceTo(position(last.to)) - 1) : 750;
+    animationDuration = 750;
+    if (moving?.type === 'pawn' && last) {
+      const distance = position(last.from).distanceTo(position(last.to));
+      const turnTime = last.from[0] === last.to[0] ? 0 : 460;
+      animationDuration = 1500 + 720 * (distance - 1) + turnTime;
+    }
     startTime = performance.now(); previous = game;
   }
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
@@ -249,9 +256,17 @@ function createScene(host: HTMLDivElement, initial: Game, select: (square: strin
         item.model.position.y = item.from.y - progress * .45;
         item.model.scale.setScalar(1 - progress * .65);
       } else {
-        item.model.position.lerpVectors(item.from, item.to, eased);
-
-        if (!animatePawn(item.model, time / 1000, eased, item.from.distanceTo(item.to))) {
+        let travel = eased;
+        if (item.model.userData.guardColor && item.to.x !== item.from.x) {
+          // Turn before stepping diagonally; otherwise the planted foot slides
+          // sideways by a full file during a capture. Face forward again at rest.
+          const facing = item.model.userData.guardColor === 'black' ? Math.PI : 0;
+          const turn = THREE.MathUtils.smoothstep(Math.min(t, 1-t), 0, .14);
+          item.model.rotation.y = facing + turn * Math.atan((item.to.x-item.from.x)/(item.to.z-item.from.z));
+          travel = THREE.MathUtils.smoothstep(t, .14, .86);
+        }
+        item.model.position.lerpVectors(item.from, item.to, travel);
+        if (!animatePawn(item.model, time / 1000, travel, item.from.distanceTo(item.to))) {
           item.model.position.y += Math.sin(Math.PI * t) * .17;
           const swing = Math.sin(t * Math.PI * 6) * (1 - t) * .55;
           for (const [key, sign] of [['leftArm', 1], ['rightArm', -1], ['leftLeg', -1], ['rightLeg', 1]] as const) {

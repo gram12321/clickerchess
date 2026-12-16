@@ -1,7 +1,7 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 
 /** Mount on a torso facing -Z. All the layers share the same skin weights. */
-export function fitMantle(body: THREE.Group, light: boolean) {
+export function fitMantle(body: THREE.Object3D, light: boolean) {
   const wool = new THREE.MeshStandardMaterial({
     roughness: .94, vertexColors: true,
   });

@@ -14,8 +14,9 @@ zooms it. Camera buttons provide rotation, tilt, zoom, and reset by keyboard or
 pointer without changing the chess position.
 
 The battlefield animates movement and captures, including the rook in castling
-and the captured pawn in en passant. Pawns also have an idle animation and an
-articulated movement animation. Reduced-motion preferences disable those
+and the captured pawn in en passant. Pawns breathe at rest and march using a
+skeletal rig. They turn toward a diagonal capture and face forward again
+on arrival. Reduced-motion preferences disable those
 animations. These procedural figures and simple effects are prototype assets,
 not final character models or cinematic combat sequences. If the 3D view cannot
 initialize, the 2D board remains available.
