@@ -2,9 +2,9 @@
 
 ## Current status
 
-There is no application implementation to inspect, so application defects
-have not been assessed. This is not a claim that the eventual application has
-no issues.
+Chess draw claims based on an intended move are not implemented, and
+insufficient-material detection does not identify every theoretical dead
+position. See [gameflow.md](gameflow.md) for supported draw behavior.
 
 ## Tracking guidance
 
@@ -12,5 +12,5 @@ When issues are identified, record a concise description, affected area,
 reproduction or evidence, and status. Link to the owning code or issue tracker
 when available. Remove or mark resolved entries only after verifying the fix.
 
-Areas still unassessed include gameplay behavior, browser compatibility,
-accessibility, persistence reliability, performance, and deployment.
+Areas still requiring broader assessment include browser compatibility,
+accessibility, performance, and deployment.

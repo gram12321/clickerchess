@@ -2,38 +2,29 @@
 
 ## Current status
 
-No application scaffold or project-level test/build setup is documented here.
-The package manager, test runner, linter, build process, and supported browsers
-have not been established. No test command is currently verified.
+The app uses pnpm 12.29.0. Local verification used Node.js 26.15.0. The
+manifest pins the package-manager version and declares React 19.3.1, TypeScript
+7.0.2, and Vite 8.4.4. No test runner, linter, or browser automation is
+configured; no supported-browser matrix has been established.
 
-## Candidate checks for a future scaffold
+## Configured commands
 
-These are tool categories to evaluate once the application structure and needs
-are known, not approved dependencies or commands:
-
-| Category | Possible future use | ClickerChess status |
+| Command | Purpose | Verification |
 |---|---|---|
-| TypeScript check | Catch static type errors | Candidate; no configuration or command |
-| Lint | Find style and code-quality issues | Candidate; no linter selected |
-| Unit tests | Verify isolated rules and utilities | Candidate; no test runner selected |
-| Production build | Verify the browser app can be built | Candidate; no bundler selected |
-| Browser tests | Exercise important flows in a browser, if useful | Optional candidate; no framework selected |
+| `pnpm dev` | Start the Vite development server | Verified; the browser rendered the chessboard |
+| `pnpm typecheck` | Run the TypeScript compiler without emitting files | Verified successfully |
+| `pnpm build` | Type-check and create the production browser bundle | Verified successfully |
+| `pnpm preview` | Serve the built production bundle locally | Configured; not run in this task |
 
-Do not copy a script name or command from another project into ClickerChess.
-Once a scaffold exists, inspect its own manifest and configuration, choose
-checks that fit the app, and record only verified commands below.
+Run the development server from the repository root. Script definitions and
+dependency ranges are maintained in [package.json](../package.json), with
+resolved versions in [pnpm-lock.yaml](../pnpm-lock.yaml).
 
-## When tooling is introduced
+## Future tooling
 
-Record each command only after verifying it against the project configuration.
-Include the purpose and any relevant environment requirements. Prefer the
-smallest applicable test or check for routine changes, and record actual
-results rather than implying that unrun checks passed.
-
-Track application test strategy here once testable behavior exists. This could
-include TypeScript checking, linting, Vitest unit tests, a Vite production
-build, and optional Playwright browser tests, if those choices are justified
-and actually configured.
+Add testing, linting, and browser automation only when they address concrete
+application needs. Record new commands after checking the project configuration
+and distinguish configured commands from checks actually run.
 
 ## Reference tooling reviewed
 

@@ -1,12 +1,12 @@
 # ClickerChess project information
 
-This page records the current verified project direction. It does not describe
-an application implementation.
+This page records the current verified project direction and implementation
+status.
 
 ## Status
 
-- Stage: product direction and working documentation; no application scaffold
-  or implemented gameplay yet.
+- Stage: a browser application supports local, two-sided chess moves and a
+  move log. See [gameflow.md](gameflow.md) for implemented behavior and limits.
 - Target: a browser-based game using React and TypeScript.
 - Persistence direction: local-only storage for now. The specific browser
   storage API has not been selected here.
@@ -21,8 +21,11 @@ an application implementation.
 | Topic | Current direction | Not established |
 |---|---|---|
 | Runtime | Browser | Supported browser matrix and deployment |
-| Application language | TypeScript | Compiler settings and language version |
-| UI framework | React | Version and project setup |
+| Application language | TypeScript 7.0.2 | Compiler configuration is in `tsconfig.json` |
+| UI framework | React and React DOM 19.3.1 | Broader game loop remains open |
+| Chess rules | chess.js 1.4.0 supplies legal moves and notation | See [gameflow.md](gameflow.md) for draw-rule limits |
+| Build tooling | Vite 8.4.4 with `@vitejs/plugin-react` 6.3.1 | Deployment and supported browsers |
+| Package manager | pnpm 12.29.0 | CI setup |
 | Persistence | Local-only | Storage API, schema, and save migration |
 | Rendering | 2D or 3D is open | Renderer/library and rendering architecture |
 | Server-side data | Not needed for the current direction | Whether a future database is needed |
@@ -30,9 +33,9 @@ an application implementation.
 
 ## Commands and verification
 
-No application package manifest, scripts, test runner, or build commands have
-been established in this documentation scope. Do not infer commands from the
-framework choices; add verified commands when the app setup exists.
+The application manifest and scripts are in [package.json](../package.json).
+Verified development and build commands are recorded in
+[testing-and-tools.md](testing-and-tools.md).
 
 ## Updating this page
 

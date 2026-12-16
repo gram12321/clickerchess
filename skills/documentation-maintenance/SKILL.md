@@ -10,6 +10,7 @@ description: Use when a ClickerChess code or workflow change makes project docum
 - Ground examples and claims in the actual repository. Do not present candidate tools, speculative commands, or future architecture as established facts.
 - Remove obsolete instructions rather than appending contradictions; preserve terminology and working links where they remain accurate.
 - Review local links and examples after editing. Keep session-start guidance as a short route to canonical instructions.
+- Update the [version log](../../workingdocs/versionlog.md) only when explicitly requested, following its guide; a log request does not authorize a commit.
 
 ## References and adaptation
 

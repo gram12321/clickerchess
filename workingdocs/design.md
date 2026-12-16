@@ -8,7 +8,7 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 
 | Decision | Options or current understanding | Status |
 |---|---|---|
-| Game rules and player loop | Not yet defined in this documentation | Open |
+| Broader player loop | Standard chess movement and notation are implemented; the wider game loop is not defined | Open |
 | Rendering dimension | 2D or 3D | Open |
 | Graphics library | PixiJS and Three.js are candidates | Not selected |
 | Browser persistence API | Local-only persistence is intended | Not selected |
@@ -19,5 +19,6 @@ Do not promote a candidate to an approved choice without an explicit decision.
 
 ## Gameplay boundary
 
-No game rules or mechanics are specified here. Record product decisions on this
-page and verified behavior in [gameflow.md](gameflow.md).
+Standard chess movement and notation are the current direction. Record verified
+behavior and implementation limits in [gameflow.md](gameflow.md); other game
+mechanics remain open.

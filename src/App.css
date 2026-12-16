@@ -1,0 +1,143 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #252b2a;
+  background: #f3f1ea;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+}
+
+.page-header { text-align: center; }
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #647669;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.1; }
+.subtitle { margin: 0.5rem 0 0; color: #68716b; }
+
+.game-layout {
+  display: grid;
+  width: min(100%, 960px);
+  grid-template-columns: minmax(0, 640px) minmax(220px, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.board-frame {
+  width: 100%;
+  padding: clamp(5px, 1.5vw, 10px);
+  border-radius: 4px;
+  background: #394b3e;
+  box-shadow: 0 12px 30px #26362a30;
+}
+
+.board { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.board td { width: 12.5%; padding: 0; }
+.light { background: #eee8d5; color: #637a60; }
+.dark { background: #789274; color: #f4efdf; }
+.square {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  place-items: center;
+}
+.square[draggable="true"] { cursor: grab; }
+.square[draggable="true"]:active { cursor: grabbing; }
+.last-move { box-shadow: inset 0 0 0 100vmax #e5dc5a55; }
+.selected { box-shadow: inset 0 0 0 100vmax #e7d63f88; }
+.square:focus-visible { z-index: 2; outline: 3px solid #263d2b; outline-offset: -3px; }
+.legal-target::after {
+  position: absolute;
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #273f2e66;
+  content: '';
+  pointer-events: none;
+}
+.capture-target::after { width: 88%; border: 5px solid #273f2e66; background: transparent; }
+.coordinate { position: absolute; z-index: 1; font-size: clamp(0.6rem, 1.6vw, 0.8rem); font-weight: 700; line-height: 1; }
+.rank { top: 5%; left: 7%; }
+.file { right: 7%; bottom: 5%; }
+.piece {
+  font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif;
+  font-size: clamp(1.7rem, 8.5vw, 4rem);
+  line-height: 1;
+  user-select: none;
+}
+.piece.white { color: #fffdf5; text-shadow: -1px -1px 0 #333, 1px -1px 0 #333, -1px 1px 0 #333, 1px 1px 0 #333, 0 2px 2px #0007; }
+.piece.black { color: #252c29; text-shadow: 0 1px 1px #fff9; }
+
+.game-panel {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d5dacd;
+  border-radius: 4px;
+  background: #fffdf6;
+}
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.panel-heading h2 { margin: 0; font-size: 1.15rem; }
+.action-button {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #8e9b89;
+  border-radius: 4px;
+  background: #f3f5ed;
+  color: #263a2b;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.action-button:hover { background: #e2ebdc; }
+.action-button:focus-visible { outline: 3px solid #365a3e; outline-offset: 2px; }
+.instructions, .empty-history { color: #58665b; font-size: 0.85rem; line-height: 1.5; }
+.promotion, .draw-claim { margin: 1rem 0; padding: 0.75rem; background: #e9eee2; font-size: 0.9rem; }
+.promotion p, .draw-claim p { margin: 0 0 0.5rem; }
+.promotion-options { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.promotion-options button { text-transform: capitalize; }
+.move-list { max-height: 25rem; overflow-y: auto; }
+.moves-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+.moves-table th, .moves-table td { padding: 0.45rem 0.5rem; }
+.moves-table thead { color: #58665b; font-size: 0.75rem; }
+.moves-table tbody tr:nth-child(odd) { background: #eff2e9; }
+.moves-table tbody th { width: 25%; color: #58665b; font-weight: 400; }
+
+@media (max-width: 720px) {
+  .game-layout { max-width: 640px; grid-template-columns: minmax(0, 1fr); }
+  .move-list { max-height: 14rem; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

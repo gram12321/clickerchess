@@ -37,8 +37,8 @@ This table is the complete ownership index.
 2. Update links and related status statements when a decision changes.
 3. Use repository-relative links between documents.
 4. Check local links and Markdown formatting after edits.
-5. Add version-log entries only for meaningful, verified milestones; do not
-   invent releases or versions.
+5. Update [versionlog.md](versionlog.md) only on explicit user request, using
+   the guide in that file. The user separately controls commits.
 
 ## Reference note
 
