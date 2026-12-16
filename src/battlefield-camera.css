@@ -1,0 +1,4 @@
+.camera-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .55rem; }
+.camera-controls span { margin-right: .25rem; }
+.camera-controls button { min-width: 2rem; min-height: 2rem; }
+.camera-hint { margin: .35rem 0 0; font-size: .85rem; }

@@ -9,8 +9,8 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 | Decision | Options or current understanding | Status |
 |---|---|---|
 | Broader player loop | Standard chess movement and notation are implemented; the wider game loop is not defined | Open |
-| Rendering dimension | 2D or 3D | Open |
-| Graphics library | PixiJS and Three.js are candidates | Not selected |
+| Rendering direction | A character-based 3D battlefield is being prototyped alongside a 2D board | Prototype; final direction open |
+| Graphics library | Three.js is installed for the 3D prototype; PixiJS remains a candidate for 2D | Final architecture open |
 | Browser persistence API | Local-only persistence is intended | Not selected |
 | Hosting and deployment | Not established | Open |
 | Accessibility and interaction details | To be designed with the application | Open |

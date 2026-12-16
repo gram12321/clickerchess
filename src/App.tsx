@@ -1,12 +1,20 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { claimDraw, createInitialGame, getLegalMoves, makeMove, type Game, type PieceType, type Promotion } from './chess';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from 'react';
+import { claimDraw, createInitialGame, getLegalMoves, makeMove, type Game, type Piece, type Promotion } from './chess';
+import { PieceArt } from './PieceArt';
+import { Battlefield3D } from './Battlefield3D';
 import './App.css';
+import './animation.css';
 
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const ranks = [8, 7, 6, 5, 4, 3, 2, 1];
-const pieceSymbols: Record<PieceType, string> = {
-  king: '♚', queen: '♛', rook: '♜', bishop: '♝', knight: '♞', pawn: '♟',
-};
+type VisualMove = { id: number; from: string; to: string; captured?: { square: string; piece: Piece }; rook?: { from: string; to: string } };
+
+function travelStyle(from: string, to: string): CSSProperties {
+  const x = files.indexOf(from[0]) - files.indexOf(to[0]);
+  const y = Number(to[1]) - Number(from[1]);
+  return { '--travel-x': `${x * 100}%`, '--travel-y': `${y * 100}%` } as CSSProperties;
+}
+
 const promotions: Promotion[] = ['queen', 'rook', 'bishop', 'knight'];
 
 function statusText(game: Game): string {
@@ -19,6 +27,8 @@ function statusText(game: Game): string {
 
 function App() {
   const [game, setGame] = useState(createInitialGame);
+  const [visualMove, setVisualMove] = useState<VisualMove | null>(null);
+  const animationId = useRef(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [draggedFrom, setDraggedFrom] = useState<string | null>(null);
   const [focusedSquare, setFocusedSquare] = useState('a8');
@@ -38,8 +48,25 @@ function App() {
     if (list) list.scrollTop = list.scrollHeight;
   }, [game.history.length]);
 
+  useEffect(() => {
+    if (!visualMove) return;
+    const timer = window.setTimeout(() => setVisualMove(null), 650);
+    return () => window.clearTimeout(timer);
+  }, [visualMove]);
+
   function finishMove(from: string, to: string, promotion?: Promotion) {
-    setGame((current) => makeMove(current, { from, to, promotion }));
+    const next = makeMove(game, { from, to, promotion });
+    if (next === game) return;
+    const moving = game.board[from];
+    let capturedSquare = to;
+    if (moving?.type === 'pawn' && from[0] !== to[0] && !game.board[to]) capturedSquare = `${to[0]}${from[1]}`;
+    const capturedPiece = game.board[capturedSquare];
+    let rook: VisualMove['rook'];
+    if (moving?.type === 'king' && Math.abs(files.indexOf(from[0]) - files.indexOf(to[0])) === 2) {
+      rook = to[0] === 'g' ? { from: `h${from[1]}`, to: `f${from[1]}` } : { from: `a${from[1]}`, to: `d${from[1]}` };
+    }
+    setVisualMove({ id: ++animationId.current, from, to, captured: capturedPiece ? { square: capturedSquare, piece: capturedPiece } : undefined, rook });
+    setGame(next);
     setSelected(null);
     setDraggedFrom(null);
     setPendingPromotion(null);
@@ -76,24 +103,7 @@ function App() {
     const pieceElement = event.currentTarget.querySelector<HTMLElement>('.piece');
     if (pieceElement) {
       const bounds = pieceElement.getBoundingClientRect();
-      const style = getComputedStyle(pieceElement);
-      const preview = document.createElement('canvas');
-      preview.width = Math.ceil(bounds.width + 8);
-      preview.height = Math.ceil(bounds.height + 8);
-      const context = preview.getContext('2d');
-      if (context) {
-        context.font = `${style.fontSize} ${style.fontFamily}`;
-        context.textAlign = 'center';
-        context.textBaseline = 'middle';
-        if (piece.color === 'white') {
-          context.strokeStyle = '#333';
-          context.lineWidth = 2;
-          context.strokeText(pieceSymbols[piece.type], preview.width / 2, preview.height / 2);
-        }
-        context.fillStyle = style.color;
-        context.fillText(pieceSymbols[piece.type], preview.width / 2, preview.height / 2);
-        event.dataTransfer.setDragImage(preview, preview.width / 2, preview.height / 2);
-      }
+      event.dataTransfer.setDragImage(pieceElement, bounds.width / 2, bounds.height / 2);
     }
     setSelected(square);
     setDraggedFrom(square);
@@ -131,6 +141,7 @@ function App() {
 
   function resetGame() {
     setGame(createInitialGame());
+    setVisualMove(null);
     setSelected(null);
     setDraggedFrom(null);
     setPendingPromotion(null);
@@ -151,8 +162,10 @@ function App() {
         <p className="subtitle" aria-live="polite">{statusText(game)}</p>
       </header>
 
+      <div className="battlefield-layout"><Battlefield3D game={game} selected={selected} legalTargets={legalMoves.map((move) => move.to)} interactionEnabled={!pendingPromotion && game.status === 'playing'} onSelectSquare={selectSquare} onDragStart={(square) => setSelected(square)} onDrop={(from, to) => { if (!to || !attemptMove(from, to)) setSelected(null); }} /></div>
+
       <div className="game-layout">
-        <div className="board-frame">
+        <details className="accessible-board"><summary>Open 2D board and keyboard controls</summary><div className="board-frame">
           <table className="board" aria-label="Chessboard, viewed from White's side">
             <thead className="visually-hidden">
               <tr>{files.map((file) => <th key={file} scope="col">File {file}</th>)}</tr>
@@ -163,6 +176,8 @@ function App() {
                   {files.map((file, fileIndex) => {
                     const square = `${file}${rank}`;
                     const piece = game.board[square];
+                    const animationFrom = visualMove?.to === square ? visualMove.from : visualMove?.rook?.to === square ? visualMove.rook.from : undefined;
+                    const captured = visualMove?.captured?.square === square ? visualMove.captured.piece : undefined;
                     const isTarget = legalMoves.some((move) => move.to === square);
                     const isDraggedSource = draggedFrom === square;
                     const isSelected = selected === square && !isDraggedSource;
@@ -189,7 +204,8 @@ function App() {
                         >
                           {fileIndex === 0 && <span className="coordinate rank" aria-hidden="true">{rank}</span>}
                           {rank === 1 && <span className="coordinate file" aria-hidden="true">{file}</span>}
-                          {piece && <span className={`piece ${piece.color}`} aria-hidden="true">{pieceSymbols[piece.type]}</span>}
+                          {piece && (animationFrom ? <span key={visualMove?.id} className="move-overlay" style={travelStyle(animationFrom, square)} aria-hidden="true"><PieceArt piece={piece} className={`piece ${piece.color}`} /></span> : <PieceArt piece={piece} className={`piece ${piece.color}`} />)}
+                          {captured && <span key={`capture-${visualMove?.id}`} className="capture-overlay" aria-hidden="true"><PieceArt piece={captured} className={`piece ${captured.color}`} /></span>}
                         </button>
                       </td>
                     );
@@ -198,7 +214,7 @@ function App() {
               ))}
             </tbody>
           </table>
-        </div>
+        </div></details>
 
         <section className="game-panel" aria-labelledby="moves-heading">
           <div className="panel-heading">

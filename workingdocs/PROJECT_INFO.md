@@ -13,8 +13,8 @@ status.
 - Authentication: none planned at this stage.
 - Backend: none currently. Supabase is only a possible future option if a
   concrete need for a database arises.
-- Graphics: both 2D and 3D remain under consideration. PixiJS and Three.js are
-  candidates, not selected dependencies.
+- Graphics: an experimental Three.js battlefield and a 2D board are implemented.
+  The final rendering and asset direction remains open.
 
 ## Confirmed technical direction
 
@@ -27,7 +27,7 @@ status.
 | Build tooling | Vite 8.4.4 with `@vitejs/plugin-react` 6.3.1 | Deployment and supported browsers |
 | Package manager | pnpm 12.29.0 | CI setup |
 | Persistence | Local-only | Storage API, schema, and save migration |
-| Rendering | 2D or 3D is open | Renderer/library and rendering architecture |
+| Rendering | Experimental 3D battlefield using Three.js, with a 2D board | Final rendering and asset direction |
 | Server-side data | Not needed for the current direction | Whether a future database is needed |
 | Accounts | Not planned now | Any future authentication design |
 

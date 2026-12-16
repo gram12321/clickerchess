@@ -1,10 +1,24 @@
 # ClickerChess gameflow
 
 The app starts a local two-sided game in the standard position, viewed from
-White's side. Drag a piece to a highlighted legal destination, or select a
-piece and click its destination; players alternate turns. The board also
-supports arrow-key navigation and Enter or Space to select. A pawn reaching the
-last rank offers a choice of promotion piece.
+White's side. The experimental 3D battlefield presents stylized character
+miniatures; drag a character to a legal destination, or select a character and
+click a highlighted destination marker. The markers remain visible when a
+figure overlaps a destination. Open the 2D board and keyboard controls for
+drag-and-drop or selection by click, arrow-key navigation, and Enter or Space.
+Both views use the same game state. A pawn reaching the last rank offers a choice
+of promotion piece.
+
+In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
+zooms it. Camera buttons provide rotation, tilt, zoom, and reset by keyboard or
+pointer without changing the chess position.
+
+The battlefield animates movement and captures, including the rook in castling
+and the captured pawn in en passant. Pawns also have an idle animation and an
+articulated movement animation. Reduced-motion preferences disable those
+animations. These procedural figures and simple effects are prototype assets,
+not final character models or cinematic combat sequences. If the 3D view cannot
+initialize, the 2D board remains available.
 
 Legal moves and standard algebraic notation are provided by chess.js, including
 castling, en passant, promotion, check, checkmate, and stalemate. The move panel

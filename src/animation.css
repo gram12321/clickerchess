@@ -1,0 +1,23 @@
+﻿/* Transient visual layers never own the chess position or input. */
+.move-overlay, .capture-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.move-overlay { z-index: 4; animation: chess-travel 600ms cubic-bezier(.22,.7,.25,1) both; }
+.capture-overlay { z-index: 3; animation: chess-capture 500ms ease-in both; }
+@keyframes chess-travel {
+  0% { transform: translate(var(--travel-x), var(--travel-y)) scale(1); }
+  45% { transform: translate(calc(var(--travel-x) * .5), calc(var(--travel-y) * .5 - 12%)) scale(1.13); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes chess-capture {
+  0%, 45% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(28%) rotate(18deg) scale(.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .move-overlay { animation: none; }
+  .capture-overlay { display: none; }
+}
