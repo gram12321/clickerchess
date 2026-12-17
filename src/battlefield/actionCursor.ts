@@ -1,21 +1,4 @@
-import type { Action } from '../game/rpg';
-
-/** Shared by the battlefield and accessible controls so the preview matches the action performed. */
-export type ActionMode = 'auto' | 'move' | 'ranged';
 export type CursorKind = 'default' | 'select' | 'move' | 'melee' | 'ranged' | 'camera';
-
-export function resolveTargetActions(actions: readonly Action[], target: string, mode: ActionMode): Action[] {
-  const candidates = actions.filter(action => action.to === target);
-  const ranged = candidates.filter(action => action.kind === 'ranged');
-  const physical = candidates.filter(action => action.kind !== 'ranged');
-  if (mode === 'ranged') return ranged;
-  if (mode === 'move') return physical;
-  // When the target occupies a melee-capturable square, Auto commits to the
-  // physical attack; the shorter range must never reduce melee damage.
-  return physical.some(action => action.kind === 'melee' || action.kind === 'enPassant')
-    ? physical.filter(action => action.kind === 'melee' || action.kind === 'enPassant')
-    : ranged.length ? ranged : physical;
-}
 
 const cursorDetails: Record<Exclude<CursorKind, 'default'>, { symbol: string; label: string; color: string }> = {
   select: { symbol: '◆', label: 'SELECT', color: '#e8d293' },

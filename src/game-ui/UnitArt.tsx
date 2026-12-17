@@ -1,8 +1,8 @@
 import { useId } from 'react';
-import type { Unit } from '../game/rpg';
+import type { Piece } from '../game/pieceTypes';
 
 /** Heraldic portraits. The adjacent unit name supplies the accessible label. */
-export function UnitArt({ type, color }: Pick<Unit, 'type' | 'color'>) {
+export function UnitArt({ type, color }: Piece) {
   const id = useId();
   const blue = color === 'white';
   const gold = `url(#${id}-gold)`;

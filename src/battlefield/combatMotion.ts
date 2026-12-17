@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { animatePawn } from '../characters/characters3d';
+import { animatePawn, miniatureLimbs } from '../characters/characters3d';
 import type { Game, Unit } from '../game/rpg';
 
 type Place = (unit: Unit, square: string) => THREE.Group;
@@ -15,7 +15,7 @@ function stride(model: THREE.Group, seconds: number, travel: number, distance: n
   const steps = Math.ceil(distance / .48);
   const phase = pi * travel * steps;
   const swing = .52 * Math.sin(phase) * Math.sin(pi * travel);
-  const { leftArm, rightArm, leftLeg, rightLeg } = model.userData;
+  const { leftArm, rightArm, leftLeg, rightLeg } = miniatureLimbs(model);
   leftArm.rotation.x = rightLeg.rotation.x = swing;
   rightArm.rotation.x = leftLeg.rotation.x = -swing;
   model.position.y += .045 * Math.sin(phase) ** 2;
@@ -49,6 +49,7 @@ function attack(model: THREE.Group, from: THREE.Vector3, to: THREE.Vector3, targ
   const rest = model.rotation.y;
   const turn = turnAngle(direction, rest);
   const staff = model.getObjectByName('Standard');
+  const weapon = staff ?? miniatureLimbs(model).rightArm;
   // Stop within striking distance. An unsuccessful knight vault rebounds to
   // its source; only the engine's final position determines where it lands.
   const approach = ranged ? 0 : Math.max(0, from.distanceTo(target) - 1);
@@ -75,8 +76,8 @@ function attack(model: THREE.Group, from: THREE.Vector3, to: THREE.Vector3, targ
     model.position.addScaledVector(direction, (ranged ? .09 : .3) * thrust - .07 * windup);
     // The guard carries a vertical standard; other figures carry their
     // weapons on a simple right shoulder pivot.
-    if (staff) staff.rotation.x = .33 * windup - 1.17 * thrust;
-    else model.userData.rightArm.rotation.x += (ranged ? 1.4 : 1.9) * windup + .65 * thrust;
+    if (staff) weapon.rotation.x = .33 * windup - 1.17 * thrust;
+    else weapon.rotation.x += (ranged ? 1.4 : 1.9) * windup + .65 * thrust;
   };
 }
 
@@ -199,14 +200,14 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
         promoted.scale.setScalar(.78 + .22 * ease(t, .92, 1));
       });
     }
-    if (hit?.unit && hit.square) {
+    if (hit) {
       const target = position(hit.square);
       const evade = hit.type === 'evade';
       const ranged = last.kind === 'ranged';
       // The damage event carries post-hit HP; defeat carries the old unit.
       const defender = defeat ? transient(hit.unit, hit.square) : models.get(hit.unit.id)!;
       const attacker = models.get(actor.id)!;
-      const destination = moved.find(event => event.unit?.id === actor.id)?.to ?? last.from;
+      const destination = moved.find(event => event.unit.id === actor.id)?.to ?? last.from;
       active.add(attacker);
       active.add(defender);
       tracks.push(attack(attacker, from, position(destination), target, ranged, actor.type === 'knight', !!defeat));
@@ -217,7 +218,6 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
       duration = ranged ? 950 : Math.min(1600, 1120 + 65 * from.distanceTo(target));
     } else {
       for (const event of moved) {
-        if (!event.unit || !event.from || !event.to) continue;
         const model = models.get(event.unit.id)!;
         active.add(model);
         tracks.push(march(model, position(event.from), position(event.to), event.unit, last.kind === 'castle'));

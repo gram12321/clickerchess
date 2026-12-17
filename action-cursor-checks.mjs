@@ -1,32 +1,40 @@
 // Run with Node's TypeScript type stripping: node --test action-cursor-checks.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActionCursor, resolveTargetActions } from './src/battlefield/actionCursor.ts';
+import { createActionCursor } from './src/battlefield/actionCursor.ts';
+import { actionMark, groupTargets } from './src/board/targeting.ts';
 
 const action = (kind, to, extra = {}) => ({ kind, from: 'a1', to, ...extra });
 
-test('automatic targeting prefers melee damage when both attacks reach the same square', () => {
+test('each destination resolves independently and Auto prefers melee in either order', () => {
   const melee = action('melee', 'a3');
   const ranged = action('ranged', 'a3');
   const other = action('ranged', 'b2');
-  assert.deepEqual(resolveTargetActions([melee, ranged, other], 'a3', 'auto'), [melee]);
-  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'move'), [melee]);
-  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'ranged'), [ranged]);
+  const move = action('move', 'a2');
+  for (const pair of [[melee, ranged], [ranged, melee]]) {
+    const actions = [...pair, other, move];
+    assert.deepEqual([...groupTargets(actions, 'auto')], [['a3', [melee]], ['b2', [other]], ['a2', [move]]]);
+    assert.deepEqual([...groupTargets(actions, 'move')], [['a3', [melee]], ['a2', [move]]]);
+    assert.deepEqual([...groupTargets(actions, 'ranged')], [['a3', [ranged]], ['b2', [other]]]);
+  }
 });
 
-test('automatic targeting prefers full-damage melee when both attacks reach the occupied square', () => {
-  const melee = action('melee', 'a3');
-  const ranged = action('ranged', 'a3');
-  assert.deepEqual(resolveTargetActions([ranged, melee], 'a3', 'auto'), [melee]);
-  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'ranged'), [ranged]);
-  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'move'), [melee]);
+test('promotion choices retain their order and filtered destinations disappear', () => {
+  for (const kind of ['move', 'melee']) {
+    const choices = ['queen', 'rook', 'bishop', 'knight'].map(promotion => action(kind, 'a8', { promotion }));
+    assert.deepEqual(groupTargets(choices, 'auto').get('a8'), choices);
+    assert.deepEqual(groupTargets(choices, 'move').get('a8'), choices);
+    assert.equal(groupTargets(choices, 'ranged').has('a8'), false);
+  }
 });
 
-test('automatic targeting falls back to physical actions and preserves promotion choices', () => {
-  const moves = ['queen', 'rook', 'bishop', 'knight'].map(promotion => action('move', 'a8', { promotion }));
-  assert.deepEqual(resolveTargetActions(moves, 'a8', 'auto'), moves);
-  assert.deepEqual(resolveTargetActions(moves, 'a8', 'ranged'), []);
-  assert.deepEqual(resolveTargetActions(moves, 'b8', 'auto'), []);
+test('special actions share the same previews on both boards', () => {
+  const capture = action('enPassant', 'b6');
+  const castle = action('castle', 'g1');
+  assert.equal(actionMark(capture.kind), 'melee');
+  assert.equal(actionMark(castle.kind), 'move');
+  assert.deepEqual([...groupTargets([capture, castle], 'auto')], [['b6', [capture]], ['g1', [castle]]]);
+  assert.equal(groupTargets([capture, castle], 'ranged').size, 0);
 });
 
 test('cursor changes with the chosen action and restores the original on disposal', () => {

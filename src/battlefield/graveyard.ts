@@ -24,7 +24,7 @@ export function createGraveyard(scene: THREE.Scene, dispose: (object: THREE.Obje
     const fallen = new Set<Unit>();
     for (const record of game.history) {
       for (const event of record.events) {
-        if (event.type === 'defeat' && event.unit) fallen.add(event.unit);
+        if (event.type === 'defeat') fallen.add(event.unit);
       }
     }
     for (const [unit, model] of figures) {

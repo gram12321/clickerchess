@@ -1,7 +1,22 @@
-import { createPawn } from './pawn';
-export { animatePawn } from './pawn';
+import { createPawn } from './pawn.ts';
+export { animatePawn } from './pawn.ts';
 import * as THREE from 'three';
 import type { Piece } from '../game/pieceTypes';
+
+type Limbs = {
+  leftArm: THREE.Group;
+  rightArm: THREE.Group;
+  leftLeg: THREE.Group;
+  rightLeg: THREE.Group;
+};
+
+const limbs = new WeakMap<THREE.Group, Limbs>();
+
+export function miniatureLimbs(model: THREE.Group): Limbs {
+  const rig = limbs.get(model);
+  if (!rig) throw new Error('Expected an articulated non-pawn miniature');
+  return rig;
+}
 
 /** A deliberately stylised, replaceable battlefield miniature. Faces toward -Z. */
 export function createCharacter(piece: Piece): THREE.Group {
@@ -89,8 +104,6 @@ export function createCharacter(piece: Piece): THREE.Group {
     const shield = add(leftArm,new THREE.CylinderGeometry(.13,.13,.04,6),trim,-.06,-.21,-.10,Math.PI/2);
     shield.scale.y=1.15;
     ball(leftArm,trim,.035,-.06,-.21,-.13);
-  }
-  if (piece.type === 'rook') {
     box(rightArm,leather,.035,.38,.035,.06,-.1,-.03);
     box(rightArm,metal,.17,.13,.13,.06,.13,-.03);
   } else if (piece.type === 'bishop') {
@@ -113,7 +126,6 @@ export function createCharacter(piece: Piece): THREE.Group {
     box(horse,dark,.04,.16,.09,.02,.15,.07);
     ball(horse,trim,.015,-.065,.16,-.12);
   }
-  root.userData.leftArm=leftArm; root.userData.rightArm=rightArm;
-  root.userData.leftLeg=leftLeg; root.userData.rightLeg=rightLeg;
+  limbs.set(root, { leftArm, rightArm, leftLeg, rightLeg });
   return root;
 }

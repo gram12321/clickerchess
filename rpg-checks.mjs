@@ -149,3 +149,39 @@ test('repeating the same full position three times is a draw', () => {
   }
   assert.equal(state.status, 'draw');
 });
+
+test('single-origin actions retain their board-wide order and invalid origins are empty', () => {
+  const state = game({ ...kings(), a1: unit('a1'), a3: unit('a7') });
+  assert.deepEqual(getLegalActions(state, 'a1'), getLegalActions(state).filter(action => action.from === 'a1'));
+  assert.deepEqual(getLegalActions(state, 'z9'), []);
+  assert.deepEqual(getLegalActions(state, 'a8'), []);
+});
+
+test('combat and castling preserve event payloads and ordering', () => {
+  const attack = game({ ...kings(), a1: unit('a1'), a3: unit('a7') });
+  const events = act(attack, 'melee', 'a1', 'a3').history.at(-1).events;
+  assert.deepEqual(events.map(event => event.type), ['damage', 'defeat', 'move']);
+  assert.deepEqual(events[0], { type: 'damage', square: 'a3', amount: 1, unit: { ...attack.board.a3, hp: 0 } });
+  assert.deepEqual(events[1], { type: 'defeat', square: 'a3', unit: attack.board.a3 });
+  assert.deepEqual(events[2], { type: 'move', from: 'a1', to: 'a3', unit: { ...attack.board.a1, moved: true } });
+  const castle = act(game({ ...kings(), h1: unit('h1') }), 'castle', 'e1', 'g1');
+  assert.deepEqual(castle.history.at(-1).events.map(({ type, from, to }) => ({ type, from, to })), [
+    { type: 'move', from: 'e1', to: 'g1' }, { type: 'move', from: 'h1', to: 'f1' },
+  ]);
+});
+
+test('a blocked side draws when it has no legal reply', () => {
+  const state = game({ a1: unit('a1'), h1: unit('h7', { moved: true }) });
+  const next = act(state, 'move', 'a1', 'a2');
+  assert.equal(next.status, 'draw');
+  assert.equal(next.winner, undefined);
+});
+
+test('both black castling routes use the matching rook and require the whole path', () => {
+  const state = game({ ...kings(), a8: unit('a8'), h8: unit('h8') }, { turn: 'black' });
+  assert.deepEqual(getLegalActions(state, 'e8').filter(a => a.kind === 'castle').map(a => a.to), ['c8', 'g8']);
+  assert.equal(act(state, 'castle', 'e8', 'c8').board.d8.id, state.board.a8.id);
+  assert.equal(act(state, 'castle', 'e8', 'g8').board.f8.id, state.board.h8.id);
+  state.board.b8 = unit('b8');
+  assert.equal(has(state, 'castle', 'e8', 'c8'), false);
+});
