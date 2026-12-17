@@ -1,0 +1,87 @@
+.health-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.health-meter {
+  --health-light: #9df2c4;
+  --health-dark: #16875f;
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 6px;
+  border: 1px solid #14241f;
+  border-radius: 999px;
+  background: #192020;
+  box-shadow: 0 0 0 1px #fff3cc55, 0 1px 3px #0e120fc9;
+  overflow: hidden;
+}
+
+.health-meter[data-health="wounded"] {
+  --health-light: #ffe294;
+  --health-dark: #c47613;
+}
+
+.health-meter[data-health="critical"] {
+  --health-light: #ff9988;
+  --health-dark: #a9232b;
+}
+
+.health-meter::before, .health-meter::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.health-meter::before {
+  width: var(--health-fill);
+  background: linear-gradient(var(--health-light), var(--health-dark));
+}
+
+/* One division per hit point wherever the camera scale allows. */
+.health-meter::after {
+  background: linear-gradient(to right, transparent calc(100% - 1px), #101e1b99 0)
+              0 0 / calc(100% / var(--health-steps)) 100%;
+}
+
+.health-meter span { display: none; }
+.health-meter.is-detailed { height: 16px; }
+.health-meter.is-detailed::before { filter: brightness(.68); }
+.health-meter.is-detailed::after { display: none; }
+.health-meter.is-detailed span {
+  position: relative;
+  display: block;
+  color: #fffdf5;
+  font: bold 11px/14px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 1px 2px #09110f, 0 0 3px #09110f;
+}
+
+.health-meter.is-focused { box-shadow: 0 0 0 1px #ffda84, 0 1px 4px #0e120fd9; }
+.health-meter.is-small { height: 4px; }
+.health-meter.is-small.is-detailed { height: 12px; }
+.health-meter.is-small span { font-size: 9px; line-height: 10px; }
+
+.battle-impact {
+  position: absolute;
+  z-index: 1;
+  color: #ffdfb6;
+  font: 800 20px/1 system-ui, sans-serif;
+  text-shadow: 0 2px 3px #210c05;
+  -webkit-text-stroke: 3px #661f13;
+  paint-order: stroke fill;
+  transform: translate(-50%, -100%);
+  animation: impact-fade 900ms ease-in both;
+}
+.battle-impact.evade { color: #c3fcff; -webkit-text-stroke-color: #123952; font-size: 15px; }
+@keyframes impact-fade { 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes impact-rise { to { transform: translate(-50%, calc(-100% - 24px)); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .battle-impact { animation: impact-fade 900ms ease-in both, impact-rise 900ms ease-out both; }
+  .health-meter::before { transition: width 240ms ease-out; }
+}

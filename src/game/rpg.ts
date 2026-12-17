@@ -5,7 +5,7 @@ export type Unit = { id: string; color: Color; type: PieceType; class: 'Pawn' | 
 export type Setup = Record<Color, { bishopRanged: boolean; rookRanged: boolean; kingEvade: boolean }>;
 export type Action = { kind: 'move' | 'melee' | 'ranged' | 'castle' | 'enPassant'; from: string; to: string; promotion?: Promotion };
 export type GameEvent = { type: 'move' | 'damage' | 'defeat' | 'evade' | 'promotion'; from?: string; to?: string; square?: string; amount?: number; unit?: Unit };
-export type ActionRecord = Action & { color: Color; description: string; events: GameEvent[] };
+export type ActionRecord = Action & { actor: PieceType; color: Color; description: string; events: GameEvent[] };
 export type Game = { board: Record<string, Unit | undefined>; turn: Color; status: 'playing' | 'won' | 'draw'; winner?: Color; history: ActionRecord[]; setup: Setup; enPassant?: { target: string; pawn: string }; positionCounts: Record<string, number> };
 
 const files = 'abcdefgh';
@@ -176,7 +176,7 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     ? ` — ${damageEvent.amount} damage, ${damageEvent.unit.type} ${damageEvent.unit.hp}/${damageEvent.unit.maxHp} HP${damageEvent.unit.hp === 0 ? ' (defeated)' : ''}` : '';
   const description = `${attacker.type} ${action.kind} ${action.from}–${action.to}${result}${action.promotion && endSquare === action.to ? ` = ${action.promotion}` : ''}`;
   const next: Game = { ...game, board, turn:opposite(game.turn), status:defeatedKing ? 'won' : 'playing', winner:defeatedKing ? game.turn : undefined,
-    history:[...game.history, {...action, color:game.turn, description, events}], enPassant, positionCounts:{...game.positionCounts} };
+    history:[...game.history, {...action, actor:attacker.type, color:game.turn, description, events}], enPassant, positionCounts:{...game.positionCounts} };
   if (next.status === 'playing') {
     const key = positionKey(next);
     next.positionCounts[key] = (next.positionCounts[key] ?? 0) + 1;
