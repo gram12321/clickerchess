@@ -34,26 +34,37 @@ Rook, Bishop or Knight at full starting HP with that side's setup upgrades.
 Threefold repetition of the RPG position or no legal action ends in a draw.
 A no-progress draw rule is deferred.
 
-The 3D battlefield allows selecting a character and clicking a highlighted
-square, or dragging to one. Auto targeting chooses a ranged attack when legal
-for the target; otherwise it selects a legal move or melee attack. Move / melee
-and Ranged controls override that preference, and Auto is restored after an
-action. The pointer indicates selection, movement, melee, ranged attacks or
-camera manipulation as appropriate. Numbered, camera-facing health bars show
-units' current and maximum HP.
+After a defeat animation, a miniature of the fallen unit joins its side's
+graveyard in defeat order. From White's view, Black's fallen units stand on
+the left and White's on the right. These figures are outside the playable grid.
 
-Separate cards beside the battlefield provide controls, selected-unit details,
-an action history and a combat log with damage and evasion results. Placeholder
-combat animation includes attack motions, ranged projectiles, hit and evade
-reactions, defeated units falling, and movement into the square after a melee
-victory. The 2D board offers click selection and keyboard navigation with arrow
+The 3D battlefield allows selecting either side's character for inspection and
+clicking a highlighted square, or dragging an active unit to one. Only units on
+the side to act can perform actions. Auto targeting prefers a legal melee
+attack, preserving class damage, over a ranged attack on the same target;
+otherwise it selects a legal ranged attack or move. Move / melee and Ranged
+controls override that preference, and Auto is restored after an
+action. The pointer indicates selection, movement, melee, ranged attacks or
+camera manipulation as appropriate. Gold marks the selected square. Mint rings
+mark moves, coral chevrons mark melee targets, and blue sights mark ranged
+targets. Hover emphasizes the square under the pointer. Compact health meters
+follow the units, showing exact HP on selection or hover and for wounded units
+when space permits. Meters can hide when they overlap at shallow angles.
+
+Separate cards beside the battlefield provide controls, inspected-unit details,
+an action history and a combat log with damage and evasion results. Units turn
+and march or jump. Melee attackers close and strike; ranged attacks launch a
+bolt. At impact, the battlefield shows damage or evasion, updates health and
+plays recoil or a dodge. Defeated units fall before a victorious melee attacker
+advances. Reduced motion skips the choreography and shows the result directly.
+The 2D board offers click selection and keyboard navigation with arrow
 keys, Enter and Space; it displays unit HP and shares the same state and actions.
 It remains available when 3D cannot initialize.
 
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
 zooms it. Camera buttons provide rotation, tilt, zoom and reset by keyboard or
-pointer. Models and animations are prototypes; reduced-motion preferences are
-supported. The intended eventual visual direction is 3D-only, with an accessible
+pointer. At default zoom the camera adjusts its distance during rotation to
+fit the coordinate rail. The intended eventual visual direction is 3D-only, with an accessible
 interaction and failure path still needed.
 
 The game is held in memory; reloading returns to setup. No AI opponent, save

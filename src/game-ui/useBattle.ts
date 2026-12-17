@@ -39,9 +39,10 @@ export function useBattle(setup: Setup) {
   }
   function selectSquare(square: string) {
     if (pending.length || game.status !== 'playing') return;
-    if (selected && attemptAction(selected, square)) return;
     const unit = game.board[square];
-    setSelected(unit?.color === game.turn && square !== selected ? square : null);
+    // Highlighted attacks take precedence; other occupied squares inspect either side.
+    if (selected && attemptAction(selected, square)) return;
+    setSelected(unit && square !== selected ? square : null);
   }
   function handleSquareKeyDown(event: KeyboardEvent<HTMLButtonElement>, square: string) {
     const offsets: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };

@@ -193,6 +193,31 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
 .battle-app { justify-content: flex-start; }
 .battle-workspace { display: grid; width: min(100%, 1500px); grid-template-columns: minmax(0, 1fr) minmax(270px, 320px); gap: 1rem; align-items: start; }
 .battle-workspace .battlefield-layout { width: 100%; min-width: 0; }
+.promotion-overlay {
+  position: absolute;
+  z-index: 20;
+  top: 50%;
+  left: 50%;
+  width: min(94%, 520px);
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid #efcc81c9;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #314238f7, #111b17fa);
+  box-shadow: inset 0 1px #fff3, 0 24px 70px #080e0bd9, 0 0 0 100vmax #07110db0;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(10px);
+}
+.promotion-overlay .promotion-kicker { margin: 0 0 .35rem; color: #e6c47b; font-size: .68rem; font-weight: 800; letter-spacing: .24em; }
+.promotion-overlay h2 { margin: 0; color: #fff3d3; font: 400 clamp(1.45rem, 4vw, 2rem) Georgia, serif; }
+.promotion-overlay > p:not(.promotion-kicker) { margin: .55rem 0 1rem; color: #d3d5c6; font-size: .87rem; }
+.promotion-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.promotion-choice { display: grid; justify-items: center; gap: .4rem; padding: .5rem .3rem; border: 1px solid #d5bd805c; border-radius: 8px; background: #f7e5b40c; color: #fff4d6; font: 600 .78rem Georgia, serif; text-transform: capitalize; cursor: pointer; transition: transform 140ms ease, background 140ms ease, border-color 140ms ease; }
+.promotion-choice:hover { transform: translateY(-3px); border-color: #efcf83; background: #ddba6330; }
+.promotion-choice:focus-visible, .promotion-cancel:focus-visible { outline: 3px solid #fff0be; outline-offset: 3px; }
+.promotion-choice .unit-art { width: clamp(2.5rem, 8vw, 4.5rem); height: clamp(2.5rem, 8vw, 4.5rem); }
+.promotion-cancel { margin-top: 1rem; padding: .45rem .8rem; border: 0; background: transparent; color: #d6d2c3; font: inherit; font-size: .78rem; cursor: pointer; }
+.promotion-cancel:hover { color: white; text-decoration: underline; }
 .battle-sidebar { display: grid; gap: .65rem; min-width: 0; }
 .battle-card { min-width: 0; padding: 1rem; border: 1px solid #b5a07855; border-radius: 7px; background: linear-gradient(155deg, #344036f2, #1c2922f5); box-shadow: inset 0 1px #ffffff12, 0 12px 25px #0003; }
 .battle-card h2 { margin: 0; color: #f6ecd7; font: 400 1.15rem Georgia, serif; }
@@ -211,3 +236,62 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
   .battle-app > .accessible-board { align-self: center; }
 }
 @media (max-width: 560px) { .battle-sidebar { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .promotion-choice { transition: none; } }
+
+/* Shared battlefield artwork: framed portraits and free-standing action glyphs. */
+.action-art, .unit-art {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  vertical-align: middle;
+  filter: drop-shadow(0 1px 1px #0007);
+}
+.setup-sides .unit-art { width: 2.45rem; height: 2.45rem; }
+.setup-sides .action-art { margin-left: auto; }
+.setup-sides fieldset { min-width: 0; }
+.setup-sides label { cursor: pointer; }
+.setup-sides label:has(:checked) { color: #ffe2a5; }
+.battle-card .panel-heading { flex-wrap: wrap; }
+.action-button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
+.action-button .action-art, .unit-stats .action-art { width: 1.25rem; height: 1.25rem; }
+.battle-card .action-modes { display: grid; grid-template-columns: 1fr 1.45fr 1fr; gap: .35rem; }
+.action-modes .action-button { flex-direction: column; padding: .38rem .1rem; font-size: .75rem; }
+.action-modes .action-art { width: 1.6rem; height: 1.6rem; }
+.unit-identity, .unit-stats, .combat-result { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; }
+.unit-identity .unit-art { width: 3.5rem; height: 3.5rem; }
+.unit-identity strong { font: 1.1rem Georgia, serif; }
+.unit-identity { color: #c8caba; margin-bottom: .35rem; }
+.unit-stats { font-size: .8rem; }
+.battle-log .unit-art { width: 1.45rem; height: 1.45rem; }
+.battle-log .action-art { width: 1.15rem; height: 1.15rem; }
+.battle-log li + li { border-top: 1px solid #d3c09a22; }
+.battle-log li { padding: .3rem 0; }
+.battle-log li::marker { color: #c8b07e; }
+/* Match native log scrollbars to the dark stone and brass battlefield palette. */
+.battle-log {
+  scrollbar-width: thin;
+  scrollbar-color: #b69a63 #18221d;
+  scrollbar-gutter: stable;
+}
+.battle-log::-webkit-scrollbar { width: .72rem; }
+.battle-log::-webkit-scrollbar-track {
+  border: 1px solid #d5bd8052;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #121a16, #26332a 45%, #121a16);
+}
+.battle-log::-webkit-scrollbar-thumb {
+  min-height: 2rem;
+  border: 2px solid #253129;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #80643b, #d6bd7f 48%, #907244);
+  box-shadow: inset 0 1px #fff3c54d, 0 1px 3px #0009;
+}
+.battle-log::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(90deg, #a27e48, #f1d99a 48%, #b18b52);
+}
+.battle-log:focus-visible { outline: 2px solid #e6ca82; outline-offset: 3px; }
+.log-actor, .route, .combat-result span { white-space: nowrap; }
+.log-actor { text-transform: capitalize; color: #ffebbf; }
+.route { font-variant-numeric: tabular-nums; }
+.combat-result { margin-top: .25rem; gap: .15rem .5rem; }

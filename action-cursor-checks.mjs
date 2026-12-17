@@ -5,13 +5,21 @@ import { createActionCursor, resolveTargetActions } from './src/battlefield/acti
 
 const action = (kind, to, extra = {}) => ({ kind, from: 'a1', to, ...extra });
 
-test('automatic targeting prefers a legal ranged attack on the same square', () => {
+test('automatic targeting prefers melee damage when both attacks reach the same square', () => {
   const melee = action('melee', 'a3');
   const ranged = action('ranged', 'a3');
   const other = action('ranged', 'b2');
-  assert.deepEqual(resolveTargetActions([melee, ranged, other], 'a3', 'auto'), [ranged]);
+  assert.deepEqual(resolveTargetActions([melee, ranged, other], 'a3', 'auto'), [melee]);
   assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'move'), [melee]);
   assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'ranged'), [ranged]);
+});
+
+test('automatic targeting prefers full-damage melee when both attacks reach the occupied square', () => {
+  const melee = action('melee', 'a3');
+  const ranged = action('ranged', 'a3');
+  assert.deepEqual(resolveTargetActions([ranged, melee], 'a3', 'auto'), [melee]);
+  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'ranged'), [ranged]);
+  assert.deepEqual(resolveTargetActions([melee, ranged], 'a3', 'move'), [melee]);
 });
 
 test('automatic targeting falls back to physical actions and preserves promotion choices', () => {

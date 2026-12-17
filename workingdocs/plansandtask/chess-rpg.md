@@ -104,16 +104,26 @@ and file ownership are agreed; coordinate 3D integration with graphics agents.
 | Implement setup, action selection, combat feedback and accessible controls | ui-impl | Contract | Implemented |
 | Integrate 3D presentation with RPG state and unit-identity changes | orchestrator | Contract and graphics coordination | Implemented; further 3D work ongoing |
 | Integrate and verify; update owning docs | orchestrator | Relevant work complete | Build and 13 domain tests passed; browser smoke covered setup, canvas initialization, accessible moves and Queen ranged attack |
-| Playtest balance; test pointer, touch and broader 3D interaction | orchestrator | Integrated game | Pending |
+| Playtest balance; test pointer, touch and broader 3D interaction | orchestrator | Integrated game | Interaction smoke checks below; balance and physical-device playtesting pending |
 
 ### 3D combat feedback and battle interface
 
 | Work | Responsible agent | Status |
 | --- | --- | --- |
-| Health indicators and placeholder combat, defence, hit and death animations | combat-visuals | Implemented; further animation polish deferred |
+| Initial health indicators and combat animations | combat-visuals | Superseded by the battlefield visual pass below |
 | Split battle information into nearby inspection, action and separate move/combat log cards; default legal ranged attacks | battle-ui | Implemented |
 | Pointer feedback for the actual move, melee, ranged or camera action | action-cursor | Implemented |
-| Integrate action selection and 3D feedback; verify browser, accessibility and update documentation | orchestrator | Build and 16 domain checks passed; browser smoke covered setup, automatic ranged combat and 3D initialization; pointer/touch and full animation playtesting pending |
+| Integrate action selection and 3D feedback; verify browser, accessibility and update documentation | orchestrator | Initial setup, automatic ranged combat and 3D initialization checks passed |
+
+### Battlefield visual pass
+
+| Work | Agent | Status |
+| --- | --- | --- |
+| Action-specific markers, hover, camera framing and board | orchestrator | Implemented |
+| Movement, attack and reaction choreography | combat | Implemented |
+| Compact health display | health | Implemented |
+| Courtyard scenery | courtyard | Implemented |
+| Integration and browser verification | orchestrator | Build and 16 rules/cursor checks passed. Chrome smoke covered click, drag, simulated touch, keyboard, reduced motion, rotation, melee capture, targeting overrides, ranged damage, controlled King evasion and reset. |
 
 ### Suggested delivery slices
 
@@ -138,3 +148,14 @@ Check 3D state, combat feedback, keyboard/semantic controls and failure handling
 Retain regression checks for chess behavior that remains applicable, not a
 separate standard mode. Playtest match length, first-player advantage, ranged
 dominance, stalemates and clarity. Report checks run and pending checks.
+
+### Graveyard integration
+
+- [x] Main agent: display defeated units on side trays after combat and preserve click attacks.
+- [x] Camera agent: include both trays in default framing and rotation.
+
+### Shared icon set
+
+- [x] Units agent: six gold medallions with side-specific colors.
+- [x] Actions agent: seventeen unframed action, ability, and status icons.
+- [x] Main agent: integrate setup, controls, inspection, promotion and logs; check build and browser rendering.
