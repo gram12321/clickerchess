@@ -35,11 +35,20 @@ Threefold repetition of the RPG position or no legal action ends in a draw.
 A no-progress draw rule is deferred.
 
 The 3D battlefield allows selecting a character and clicking a highlighted
-square, or dragging to one. Choose Move / melee or Ranged attack in the battle
-panel to determine which actions are highlighted. The selected unit's stats and
-battle log provide combat feedback. The 2D board offers click selection and
-keyboard navigation with arrow keys, Enter and Space; it displays unit HP and
-shares the same state and actions. It remains available when 3D cannot initialize.
+square, or dragging to one. Auto targeting chooses a ranged attack when legal
+for the target; otherwise it selects a legal move or melee attack. Move / melee
+and Ranged controls override that preference, and Auto is restored after an
+action. The pointer indicates selection, movement, melee, ranged attacks or
+camera manipulation as appropriate. Numbered, camera-facing health bars show
+units' current and maximum HP.
+
+Separate cards beside the battlefield provide controls, selected-unit details,
+an action history and a combat log with damage and evasion results. Placeholder
+combat animation includes attack motions, ranged projectiles, hit and evade
+reactions, defeated units falling, and movement into the square after a melee
+victory. The 2D board offers click selection and keyboard navigation with arrow
+keys, Enter and Space; it displays unit HP and shares the same state and actions.
+It remains available when 3D cannot initialize.
 
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
 zooms it. Camera buttons provide rotation, tilt, zoom and reset by keyboard or

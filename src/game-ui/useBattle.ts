@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { applyAction, createInitialGame, getLegalActions, type Action, type Setup } from '../game/rpg';
+import { resolveTargetActions } from '../battlefield/actionCursor';
 
 export const files = 'abcdefgh'.split('');
-type Mode = 'move' | 'ranged';
+type Mode = 'auto' | 'move' | 'ranged';
 
 export function useBattle(setup: Setup) {
   const [game, setGame] = useState(() => createInitialGame(setup));
   const [selected, setSelected] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>('move');
+  const [mode, setMode] = useState<Mode>('auto');
   const [pending, setPending] = useState<Action[]>([]);
   const [focusedSquare, setFocusedSquare] = useState('a8');
   const promotionRef = useRef<HTMLButtonElement>(null);
   const returnToBoard = useRef(false);
   useEffect(() => { if (pending.length) promotionRef.current?.focus(); }, [pending]);
-  const actions = selected ? getLegalActions(game, selected).filter(action => mode === 'ranged' ? action.kind === 'ranged' : action.kind !== 'ranged') : [];
+  const allActions = selected ? getLegalActions(game, selected) : [];
+  const actions = [...new Set(allActions.map(action => action.to))].flatMap(target => resolveTargetActions(allActions, target, mode));
   const selectedUnit = selected ? game.board[selected] : undefined;
   const legalTargets = [...new Set(actions.map(action => action.to))];
 
@@ -22,12 +24,12 @@ export function useBattle(setup: Setup) {
     if (next === game) return;
     const shouldFocusBoard = returnToBoard.current || Boolean(document.activeElement?.id.startsWith('board-'));
     returnToBoard.current = false;
-    setGame(next); setSelected(null); setPending([]); setMode('move');
+    setGame(next); setSelected(null); setPending([]); setMode('auto');
     setFocusedSquare(action.to);
     if (shouldFocusBoard) requestAnimationFrame(() => document.getElementById(`board-${action.to}`)?.focus());
   }
   function attemptAction(from: string, to: string): boolean {
-    const candidates = getLegalActions(game, from).filter(action => action.to === to && (mode === 'ranged' ? action.kind === 'ranged' : action.kind !== 'ranged'));
+    const candidates = resolveTargetActions(getLegalActions(game, from), to, mode);
     if (!candidates.length) return false;
     if (candidates.some(action => action.promotion)) {
       returnToBoard.current = Boolean(document.activeElement?.id.startsWith('board-'));
@@ -58,5 +60,5 @@ export function useBattle(setup: Setup) {
     if (returnToBoard.current) requestAnimationFrame(() => document.getElementById(`board-${selected}`)?.focus());
     returnToBoard.current = false;
   }
-  return { game, selected, setSelected, mode, setMode, pending, focusedSquare, setFocusedSquare, promotionRef, selectedUnit, legalTargets, finishAction, attemptAction, selectSquare, handleSquareKeyDown, cancelPromotion };
+  return { game, selected, setSelected, mode, setMode, pending, focusedSquare, setFocusedSquare, promotionRef, selectedUnit, actions, legalTargets, finishAction, attemptAction, selectSquare, handleSquareKeyDown, cancelPromotion };
 }

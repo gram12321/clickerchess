@@ -106,6 +106,15 @@ and file ownership are agreed; coordinate 3D integration with graphics agents.
 | Integrate and verify; update owning docs | orchestrator | Relevant work complete | Build and 13 domain tests passed; browser smoke covered setup, canvas initialization, accessible moves and Queen ranged attack |
 | Playtest balance; test pointer, touch and broader 3D interaction | orchestrator | Integrated game | Pending |
 
+### 3D combat feedback and battle interface
+
+| Work | Responsible agent | Status |
+| --- | --- | --- |
+| Health indicators and placeholder combat, defence, hit and death animations | combat-visuals | Implemented; further animation polish deferred |
+| Split battle information into nearby inspection, action and separate move/combat log cards; default legal ranged attacks | battle-ui | Implemented |
+| Pointer feedback for the actual move, melee, ranged or camera action | action-cursor | Implemented |
+| Integrate action selection and 3D feedback; verify browser, accessibility and update documentation | orchestrator | Build and 16 domain checks passed; browser smoke covered setup, automatic ranged combat and 3D initialization; pointer/touch and full animation playtesting pending |
+
 ### Suggested delivery slices
 
 1. Agree edge-case rules and contract; specify scenarios.
