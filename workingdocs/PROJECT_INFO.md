@@ -27,7 +27,7 @@ status.
 | Build tooling | Vite 8.4.4 with `@vitejs/plugin-react` 6.3.1 | Deployment and supported browsers |
 | Package manager | pnpm 12.29.0 | CI setup |
 | Persistence | Local-only | Storage API, schema, and save migration |
-| Rendering | Experimental 3D battlefield using Three.js, with a 2D board | Final rendering and asset direction |
+| Rendering | Experimental Three.js 3D battlefield, plus an expandable semantic 2D board | Final rendering architecture and production asset pipeline |
 | Server-side data | Not needed for the current direction | Whether a future database is needed |
 | Accounts | Not planned now | Any future authentication design |
 

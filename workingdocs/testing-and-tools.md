@@ -4,14 +4,14 @@
 
 The app uses pnpm 12.29.0. Local verification used Node.js 26.15.0. The
 manifest pins the package-manager version and declares React 19.3.1, TypeScript
-7.0.2, and Vite 8.4.4. No test runner, linter, or browser automation is
+7.0.2, Vite 8.4.4, and Three.js 0.187.x for the experimental battlefield. No test runner, linter, or browser automation is
 configured; no supported-browser matrix has been established.
 
 ## Configured commands
 
 | Command | Purpose | Verification |
 |---|---|---|
-| `pnpm dev` | Start the Vite development server | Verified; the browser rendered the chessboard |
+| `pnpm dev` | Start the Vite development server | Verified; the browser rendered the 3D battlefield and 2D board |
 | `pnpm typecheck` | Run the TypeScript compiler without emitting files | Verified successfully |
 | `pnpm build` | Type-check and create the production browser bundle | Verified successfully |
 | `pnpm preview` | Serve the built production bundle locally | Configured; not run in this task |

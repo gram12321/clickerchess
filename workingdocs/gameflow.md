@@ -14,12 +14,13 @@ zooms it. Camera buttons provide rotation, tilt, zoom, and reset by keyboard or
 pointer without changing the chess position.
 
 The battlefield animates movement and captures, including the rook in castling
-and the captured pawn in en passant. Pawns breathe at rest and march using a
-skeletal rig. They turn toward a diagonal capture and face forward again
-on arrival. Reduced-motion preferences disable those
-animations. These procedural figures and simple effects are prototype assets,
-not final character models or cinematic combat sequences. If the 3D view cannot
-initialize, the 2D board remains available.
+and the captured pawn in en passant. Pawn guards breathe at rest and march using
+an articulated rig; they turn toward diagonal movement and face forward on
+arrival. Captures use a simple fall/fade effect, not choreographed combat.
+Reduced-motion preferences suppress scene animation. The pawn guards are
+procedurally modeled and textured; other roles and the courtyard remain
+stylized prototype assets, not final production art. If WebGL initialization
+fails, the expandable 2D board remains available.
 
 Legal moves and standard algebraic notation are provided by chess.js, including
 castling, en passant, promotion, check, checkmate, and stalemate. The move panel
