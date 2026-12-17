@@ -175,3 +175,18 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
 .accessible-board { min-width: 0; }
 .accessible-board summary { cursor: pointer; color: #f1dfb6; padding: .7rem 0; }
 .accessible-board summary:focus-visible { outline: 3px solid #f5dfa4; }
+
+.setup-panel { width: min(100%, 720px); }
+.setup-panel h2, .game-panel h3 { font-family: Georgia, serif; font-weight: 400; }
+.setup-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+.setup-sides fieldset { display: grid; gap: .75rem; border: 1px solid #b5a07866; border-radius: 4px; padding: 1rem; }
+.setup-sides legend { color: #f1dfb6; }
+.setup-sides label { display: flex; align-items: center; gap: .5rem; font-size: .9rem; }
+.setup-sides input { accent-color: #d6bb79; }
+.start-button { margin-top: 1rem; }
+.action-modes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.action-button[aria-pressed="true"] { background: #d6bb79; color: #172219; }
+.unit-info { margin: 1rem 0; padding: .8rem; border: 1px solid #c9a86255; border-radius: 4px; color: #e7deca; font-size: .85rem; line-height: 1.6; text-transform: capitalize; }
+.square-hp { position: absolute; z-index: 2; right: 3%; bottom: 3%; padding: 1px 3px; border-radius: 3px; background: #14251fe6; color: white; font-size: clamp(.55rem, 1.1vw, .75rem); font-weight: 700; }
+.battle-log { max-height: 20rem; overflow-y: auto; padding-left: 1.7rem; color: #e7deca; font-size: .85rem; line-height: 1.6; }
+.battle-log li { padding: .2rem; }

@@ -8,8 +8,8 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 
 | Decision | Options or current understanding | Status |
 |---|---|---|
-| Broader player loop | Standard chess movement and notation are implemented; the wider game loop is not defined | Open |
-| Rendering direction | A character-based 3D battlefield is being prototyped alongside a 2D board | Prototype; final direction open |
+| Broader player loop | Chess-first RPG units with setup-phase upgrades; longer-term progression is deferred; see the [RPG plan](plansandtask/chess-rpg.md) | First slice implemented; progression open |
+| Rendering direction | A character-based 3D battlefield is being prototyped alongside a 2D board; the intended eventual view is 3D only | Direction chosen; implementation and accessibility details open |
 | Graphics library | Three.js is installed for the 3D prototype; PixiJS remains a candidate for 2D | Final architecture open |
 | Browser persistence API | Local-only persistence is intended | Not selected |
 | Hosting and deployment | Not established | Open |
@@ -19,6 +19,8 @@ Do not promote a candidate to an approved choice without an explicit decision.
 
 ## Gameplay boundary
 
-Standard chess movement and notation are the current direction. Record verified
-behavior and implementation limits in [gameflow.md](gameflow.md); other game
-mechanics remain open.
+The implemented game keeps chess movement at its core while adding unit
+statistics, abilities and setup upgrades. The [RPG plan](plansandtask/chess-rpg.md)
+records initial rules and follow-ups. Verified behavior and implementation
+limits are in [gameflow.md](gameflow.md); long-term progression and a
+no-progress draw threshold remain open.
