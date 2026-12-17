@@ -4,7 +4,7 @@ import { mailGeometry, weatherGuard } from './surfaces.ts';
 import { createLeg } from './stride.ts';
 import { createArm } from './sleeve.ts';
 import * as THREE from 'three';
-import type { Piece } from '../game/chess';
+import type { Piece } from '../game/pieceTypes';
 import { fitHelm } from './helm.ts';
 import { fitMantle } from './mantle.ts';
 

@@ -1,5 +1,5 @@
 ﻿import { useId } from 'react';
-import type { Piece } from '../game/chess';
+import type { Piece } from '../game/pieceTypes';
 
 type PieceArtProps = { piece: Piece; className?: string };
 

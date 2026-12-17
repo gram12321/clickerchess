@@ -1,12 +1,11 @@
 import { ActionArt } from './ActionArt';
 import { UnitArt } from './UnitArt';
-﻿import type { ActionRecord, Game, Promotion, Setup, Unit } from '../game/rpg';
+import { PROMOTIONS, type ActionRecord, type Game, type Setup, type Unit } from '../game/rpg';
 import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { PieceArt } from '../board/PieceArt';
 import { files, useBattle } from './useBattle';
 
 const ranks = [8, 7, 6, 5, 4, 3, 2, 1];
-const promotions: Promotion[] = ['queen', 'rook', 'bishop', 'knight'];
 
 function statusText(game: Game): string {
   if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — the opposing King was defeated`;
@@ -65,7 +64,7 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
       <div className="battlefield-layout"><Battlefield3D game={game} selected={selected} legalTargets={legalTargets} actionMode={mode} interactionEnabled={!pending.length && game.status === 'playing'} onSelectSquare={selectSquare} onDragStart={square => setSelected(square)} onDrop={(from, to) => { if (!to || !attemptAction(from, to)) setSelected(null); }} />
       {!!pending.length && <section className="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
         <p className="promotion-kicker"><ActionArt name="promotion" /> ASCENSION</p><h2 id="promotion-title">Choose your champion</h2><p>Your pawn has reached the far rank.</p>
-        <div className="promotion-choices">{promotions.map((promotion, index) => {
+        <div className="promotion-choices">{PROMOTIONS.map((promotion, index) => {
           const action = pending.find(candidate => candidate.promotion === promotion);
           if (!action) return null;
           const unit = game.board[action.from]!;

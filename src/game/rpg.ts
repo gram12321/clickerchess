@@ -1,30 +1,51 @@
-﻿export type Color = 'white' | 'black';
-export type PieceType = 'pawn' | 'knight' | 'bishop' | 'rook' | 'queen' | 'king';
-export type Promotion = 'queen' | 'rook' | 'bishop' | 'knight';
-export type Unit = { id: string; color: Color; type: PieceType; class: 'Pawn' | 'Officer' | 'Royalty'; hp: number; maxHp: number; damage: number; ranged: boolean; evade: boolean; moved: boolean };
+﻿import type { Color, PieceType } from './pieceTypes';
+export type { Color, PieceType } from './pieceTypes';
+
+export const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const;
+export type Promotion = typeof PROMOTIONS[number];
+export type UnitClass = 'Pawn' | 'Officer' | 'Royalty';
+export type Unit = { id: string; color: Color; type: PieceType; class: UnitClass; hp: number; maxHp: number; damage: number; ranged: boolean; evade: boolean; moved: boolean };
 export type Setup = Record<Color, { bishopRanged: boolean; rookRanged: boolean; kingEvade: boolean }>;
 export type Action = { kind: 'move' | 'melee' | 'ranged' | 'castle' | 'enPassant'; from: string; to: string; promotion?: Promotion };
 export type GameEvent = { type: 'move' | 'damage' | 'defeat' | 'evade' | 'promotion'; from?: string; to?: string; square?: string; amount?: number; unit?: Unit };
 export type ActionRecord = Action & { actor: PieceType; color: Color; description: string; events: GameEvent[] };
 export type Game = { board: Record<string, Unit | undefined>; turn: Color; status: 'playing' | 'won' | 'draw'; winner?: Color; history: ActionRecord[]; setup: Setup; enPassant?: { target: string; pawn: string }; positionCounts: Record<string, number> };
 
-const files = 'abcdefgh';
-const promotions: Promotion[] = ['queen', 'rook', 'bishop', 'knight'];
-const straight = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const diagonal = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-const knightOffsets = [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]];
+const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
+const ranks = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
+type Square = `${typeof files[number]}${typeof ranks[number]}`;
+const isSquare = (value: string): value is Square => /^[a-h][1-8]$/.test(value);
+type Vector = readonly [dx: number, dy: number];
+const straight = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const satisfies readonly Vector[];
+const diagonal = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const satisfies readonly Vector[];
+const knightOffsets = [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]] as const satisfies readonly Vector[];
 const opposite = (color: Color): Color => color === 'white' ? 'black' : 'white';
-const coordinate = (square: string): [number, number] => [files.indexOf(square[0]), Number(square[1]) - 1];
-const squareAt = (x: number, y: number): string | undefined => x >= 0 && x < 8 && y >= 0 && y < 8 ? `${files[x]}${y + 1}` : undefined;
+const coordinate = (square: Square): [number, number] => [
+  files.findIndex(file => file === square[0]),
+  ranks.findIndex(rank => rank === square[1]),
+];
+const squareAt = (x: number, y: number): Square | undefined => {
+  const file = files[x];
+  const rank = ranks[y];
+  return file && rank ? `${file}${rank}` : undefined;
+};
+
+const pieceStats = {
+  pawn: { class: 'Pawn', maxHp: 1, damage: 1 },
+  knight: { class: 'Officer', maxHp: 3, damage: 2 },
+  bishop: { class: 'Officer', maxHp: 5, damage: 2 },
+  rook: { class: 'Officer', maxHp: 6, damage: 2 },
+  queen: { class: 'Royalty', maxHp: 5, damage: 3 },
+  king: { class: 'Royalty', maxHp: 8, damage: 3 },
+} as const satisfies Record<PieceType, { class: UnitClass; maxHp: number; damage: number }>;
 
 export function defaultSetup(): Setup {
   return { white: { bishopRanged: false, rookRanged: false, kingEvade: false }, black: { bishopRanged: false, rookRanged: false, kingEvade: false } };
 }
 
 function makeUnit(type: PieceType, color: Color, id: string, setup: Setup, moved = false): Unit {
-  const unitClass = type === 'pawn' ? 'Pawn' : type === 'king' || type === 'queen' ? 'Royalty' : 'Officer';
-  const maxHp = type === 'bishop' ? 5 : type === 'rook' ? 6 : type === 'king' ? 8 : unitClass === 'Pawn' ? 1 : unitClass === 'Officer' ? 3 : 5;
-  return { id, color, type, class: unitClass, hp: maxHp, maxHp, damage: unitClass === 'Pawn' ? 1 : unitClass === 'Officer' ? 2 : 3,
+  const stats = pieceStats[type];
+  return { id, color, type, class: stats.class, hp: stats.maxHp, maxHp: stats.maxHp, damage: stats.damage,
     ranged: type === 'queen' || (type === 'bishop' && setup[color].bishopRanged) || (type === 'rook' && setup[color].rookRanged),
     evade: type === 'king' && setup[color].kingEvade, moved };
 }
@@ -39,10 +60,10 @@ function positionKey(game: Game): string {
 
 export function createInitialGame(setup: Setup = defaultSetup()): Game {
   const board: Game['board'] = {};
-  const back: PieceType[] = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+  const back: readonly PieceType[] = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
   for (const color of ['white', 'black'] as const) for (let x = 0; x < 8; x++) {
-    const pawn = `${files[x]}${color === 'white' ? 2 : 7}`;
-    const home = `${files[x]}${color === 'white' ? 1 : 8}`;
+    const pawn = squareAt(x, color === 'white' ? 1 : 6)!;
+    const home = squareAt(x, color === 'white' ? 0 : 7)!;
     board[pawn] = makeUnit('pawn', color, `${color}-${pawn}`, setup);
     board[home] = makeUnit(back[x], color, `${color}-${home}`, setup);
   }
@@ -54,15 +75,16 @@ export function createInitialGame(setup: Setup = defaultSetup()): Game {
 function addAction(actions: Action[], unit: Unit, action: Action, target?: Unit) {
   const willArrive = action.kind === 'move' || (action.kind === 'melee' && !!target && target.hp <= unit.damage);
   if (unit.type === 'pawn' && willArrive && (action.to[1] === '8' || action.to[1] === '1')) {
-    for (const promotion of promotions) actions.push({ ...action, promotion });
+    for (const promotion of PROMOTIONS) actions.push({ ...action, promotion });
   } else actions.push(action);
 }
 
 export function getLegalActions(game: Game, from?: string): Action[] {
+  if (from !== undefined && !isSquare(from)) return [];
   if (game.status !== 'playing') return [];
   const actions: Action[] = [];
   for (const [origin, unit] of Object.entries(game.board)) {
-    if (!unit || unit.color !== game.turn || (from && from !== origin)) continue;
+    if (!unit || !isSquare(origin) || unit.color !== game.turn || (from && from !== origin)) continue;
     const [x, y] = coordinate(origin);
     const addStep = (dx: number, dy: number, sliding: boolean) => {
       for (let distance = 1; distance <= (sliding ? 7 : 1); distance++) {
@@ -84,21 +106,24 @@ export function getLegalActions(game: Game, from?: string): Action[] {
         const two = squareAt(x, y + dy * 2);
         if (!unit.moved && y === (unit.color === 'white' ? 1 : 6) && two && !game.board[two]) actions.push({kind:'move', from:origin, to:two});
       }
+      const enPassant = game.enPassant;
       for (const dx of [-1, 1]) {
         const to = squareAt(x + dx, y + dy);
         if (!to) continue;
         if (game.board[to]?.color === opposite(unit.color)) addAction(actions, unit, { kind:'melee', from:origin, to }, game.board[to]);
-        else if (!game.board[to] && game.enPassant?.target === to && game.board[game.enPassant.pawn]?.type === 'pawn' && game.board[game.enPassant.pawn]?.color === opposite(unit.color)) actions.push({kind:'enPassant', from:origin, to});
+        else if (!game.board[to] && enPassant?.target === to && game.board[enPassant.pawn]?.type === 'pawn' && game.board[enPassant.pawn]?.color === opposite(unit.color)) actions.push({kind:'enPassant', from:origin, to});
       }
     } else {
       const dirs = unit.type === 'knight' ? knightOffsets : unit.type === 'bishop' ? diagonal : unit.type === 'rook' ? straight : [...straight, ...diagonal];
       for (const [dx, dy] of dirs) addStep(dx, dy, unit.type === 'bishop' || unit.type === 'rook' || unit.type === 'queen');
       if (unit.type === 'king' && !unit.moved && origin === (unit.color === 'white' ? 'e1' : 'e8')) {
-        const rank = unit.color === 'white' ? '1' : '8';
+        const rank = unit.color === 'white' ? 0 : 7;
         for (const side of ['queen', 'king'] as const) {
-          const rook = game.board[`${side === 'king' ? 'h' : 'a'}${rank}`];
-          const empty = side === 'king' ? ['f', 'g'] : ['b', 'c', 'd'];
-          if (rook?.type === 'rook' && rook.color === unit.color && !rook.moved && empty.every(file => !game.board[`${file}${rank}`])) actions.push({kind:'castle', from:origin, to:`${side === 'king' ? 'g' : 'c'}${rank}`});
+          const rook = game.board[squareAt(side === 'king' ? 7 : 0, rank)!];
+          const emptyFiles = side === 'king' ? [5, 6] : [1, 2, 3];
+          if (rook?.type === 'rook' && rook.color === unit.color && !rook.moved && emptyFiles.every(file => !game.board[squareAt(file, rank)!])) {
+            actions.push({kind:'castle', from:origin, to:squareAt(side === 'king' ? 6 : 2, rank)!});
+          }
         }
       }
     }
@@ -119,6 +144,7 @@ export function getLegalActions(game: Game, from?: string): Action[] {
 }
 
 export function applyAction(game: Game, action: Action, random: () => number = Math.random): Game {
+  if (!isSquare(action.from) || !isSquare(action.to)) return game;
   if (!getLegalActions(game, action.from).some(a => a.kind === action.kind && a.to === action.to && a.promotion === action.promotion)) return game;
   const board = { ...game.board };
   const attacker = board[action.from]!;
@@ -139,8 +165,9 @@ export function applyAction(game: Game, action: Action, random: () => number = M
       enPassant = {target: squareAt(x, y + (attacker.color === 'white' ? 1 : -1))!, pawn: action.to};
     }
     if (action.kind === 'castle') {
-      const rank = action.from[1], kingSide = action.to[0] === 'g';
-      move(`${kingSide ? 'h' : 'a'}${rank}`, `${kingSide ? 'f' : 'd'}${rank}`);
+      const rank = coordinate(action.from)[1];
+      const kingSide = action.to[0] === 'g';
+      move(squareAt(kingSide ? 7 : 0, rank)!, squareAt(kingSide ? 5 : 3, rank)!);
     }
   } else {
     const targetSquare = action.kind === 'enPassant' ? game.enPassant!.pawn : action.to;
