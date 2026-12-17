@@ -5,8 +5,10 @@ status.
 
 ## Status
 
-- Stage: a browser application supports local, two-sided chess moves and a
-  move log. See [gameflow.md](gameflow.md) for implemented behavior and limits.
+- Stage: a browser application supports a local, two-sided chess-first RPG
+  game with setup upgrades and a battle log. See [gameflow.md](gameflow.md) for
+  implemented behavior and limits and [chess-rpg.md](plansandtask/chess-rpg.md)
+  for the integration plan.
 - Target: a browser-based game using React and TypeScript.
 - Persistence direction: local-only storage for now. The specific browser
   storage API has not been selected here.
@@ -14,7 +16,7 @@ status.
 - Backend: none currently. Supabase is only a possible future option if a
   concrete need for a database arises.
 - Graphics: an experimental Three.js battlefield and a 2D board are implemented.
-  The final rendering and asset direction remains open.
+  The intended eventual view is 3D only; asset direction remains open.
 
 ## Confirmed technical direction
 
@@ -23,11 +25,11 @@ status.
 | Runtime | Browser | Supported browser matrix and deployment |
 | Application language | TypeScript 7.0.2 | Compiler configuration is in `tsconfig.json` |
 | UI framework | React and React DOM 19.3.1 | Broader game loop remains open |
-| Chess rules | chess.js 1.4.0 supplies legal moves and notation | See [gameflow.md](gameflow.md) for draw-rule limits |
+| Game rules | A local TypeScript RPG rules engine supplies actions and outcomes | See [gameflow.md](gameflow.md) for special and draw-rule limits |
 | Build tooling | Vite 8.4.4 with `@vitejs/plugin-react` 6.3.1 | Deployment and supported browsers |
 | Package manager | pnpm 12.29.0 | CI setup |
 | Persistence | Local-only | Storage API, schema, and save migration |
-| Rendering | Experimental Three.js 3D battlefield, plus an expandable semantic 2D board | Final rendering architecture and production asset pipeline |
+| Rendering | Experimental 3D battlefield using Three.js, with a 2D board; eventual 3D-only view intended | Final assets and accessibility implementation |
 | Server-side data | Not needed for the current direction | Whether a future database is needed |
 | Accounts | Not planned now | Any future authentication design |
 

@@ -1,7 +1,7 @@
 import { createPawn } from './pawn';
 export { animatePawn } from './pawn';
 import * as THREE from 'three';
-import type { Piece } from './chess';
+import type { Piece } from '../game/chess';
 
 /** A deliberately stylised, replaceable battlefield miniature. Faces toward -Z. */
 export function createCharacter(piece: Piece): THREE.Group {

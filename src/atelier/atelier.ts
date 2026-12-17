@@ -1,9 +1,9 @@
-import { clips } from './pawnClips';
+import { clips } from '../characters/pawnClips';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPawn, animatePawn } from './pawn';
-import { disposeGuardTextures } from './guardTextures';
+import { createPawn, animatePawn } from '../characters/pawn';
+import { disposeGuardTextures } from '../characters/guardTextures';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const canvas = document.querySelector('canvas')!;

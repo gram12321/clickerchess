@@ -18,7 +18,7 @@ button:hover{background:#414557}p{font:13px system-ui;color:#c5ccda}
 <script type="module">
 const canvas = document.querySelector('canvas');
 if (canvas.getContext('webgl2', {alpha:true,antialias:true})) {
-  import('./src/atelier.ts');
+  import('./src/atelier/atelier.ts');
 } else {
   const preview = new Image();
   preview.src = './models/preview.png';

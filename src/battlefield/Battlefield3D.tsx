@@ -1,9 +1,9 @@
 ﻿import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { getLegalMoves, type Game, type Piece } from './chess';
-import { animatePawn, createCharacter } from './characters3d';
+import { getLegalActions, type Game, type Unit as Piece } from '../game/rpg';
+import { animatePawn, createCharacter } from '../characters/characters3d';
 import { createBattlefieldCamera } from './battlefieldCamera';
-import { disposeGuardTextures } from './guardTextures';
+import { disposeGuardTextures } from '../characters/guardTextures';
 import './battlefield.css';
 import './battlefield-camera.css';
 
@@ -127,32 +127,24 @@ function createScene(host: HTMLDivElement, initial: Game, select: (square: strin
       targetMarkers.get(square)!.visible = targets.includes(square);
     }
     if (game === previous && pieces.children.length) return;
-    const last = game.history.at(-1);
-    const isMove = game.history.length === previous.history.length + 1 && last !== undefined;
+    const isMove = game.history.length === previous.history.length + 1;
     clearPieces();
-    let capturedSquare = last?.to;
-    const moving = last ? previous.board[last.from] : undefined;
-    if (last && moving?.type === 'pawn' && last.from[0] !== last.to[0] && !previous.board[last.to]) capturedSquare = `${last.to[0]}${last.from[1]}`;
-    const castling = last && moving?.type === 'king' && Math.abs(files.indexOf(last.from[0]) - files.indexOf(last.to[0])) === 2;
-    const rookFrom = castling && last ? `${last.to[0] === 'g' ? 'h' : 'a'}${last.from[1]}` : undefined;
-    const rookTo = castling && last ? `${last.to[0] === 'g' ? 'f' : 'd'}${last.from[1]}` : undefined;
+    const previousPositions = new Map(Object.entries(previous.board).filter((entry): entry is [string, Piece] => !!entry[1]).map(([square, piece]) => [piece.id, square]));
+    const currentIds = new Set(Object.values(game.board).filter((piece): piece is Piece => !!piece).map((piece) => piece.id));
     for (const [square, piece] of Object.entries(game.board)) if (piece) {
       const model = place(piece, square);
-      if (isMove && !reduced.matches && last) {
-        const from = square === last.to ? last.from : square === rookTo ? rookFrom : undefined;
-        if (from) { const origin = position(from); model.position.copy(origin); animated.push({ model, from: origin, to: position(square) }); }
+      if (isMove && !reduced.matches) {
+        const from = previousPositions.get(piece.id);
+        if (from && from !== square) { const origin = position(from); model.position.copy(origin); animated.push({ model, from: origin, to: position(square) }); }
       }
     }
-    if (isMove && !reduced.matches && capturedSquare && previous.board[capturedSquare]) {
-      const model = place(previous.board[capturedSquare]!, capturedSquare);
-      animated.push({ model, from: position(capturedSquare), to: position(capturedSquare), capture: true });
+    if (isMove && !reduced.matches) for (const [square, piece] of Object.entries(previous.board)) {
+      if (piece && !currentIds.has(piece.id)) {
+        const model = place(piece, square);
+        animated.push({ model, from: position(square), to: position(square), capture: true });
+      }
     }
     animationDuration = 750;
-    if (moving?.type === 'pawn' && last) {
-      const distance = position(last.from).distanceTo(position(last.to));
-      const turnTime = last.from[0] === last.to[0] ? 0 : 460;
-      animationDuration = 1500 + 720 * (distance - 1) + turnTime;
-    }
     startTime = performance.now(); previous = game;
   }
   const raycaster = new THREE.Raycaster(); const pointer = new THREE.Vector2();
@@ -181,7 +173,7 @@ function createScene(host: HTMLDivElement, initial: Game, select: (square: strin
     });
     const pieceSquare = squareOf(pieceHits[0]?.object ?? null);
     if (from) {
-      const legal = new Set(getLegalMoves(previous, from).map((move) => move.to));
+      const legal = new Set(getLegalActions(previous, from).map((move) => move.to));
       // The visible target marker is an explicit choice, even when it overlaps
       // the selected miniature; elsewhere clicking that miniature deselects it.
       if (markerSquare && legal.has(markerSquare)) return markerSquare;

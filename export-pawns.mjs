@@ -1,6 +1,6 @@
 import './node-pawn-images.mjs';
-import { createPawn } from './src/pawn.ts';
-import { clips } from './src/pawnClips.ts';
+import { createPawn } from './src/characters/pawn.ts';
+import { clips } from './src/characters/pawnClips.ts';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { writeFileSync, mkdirSync } from 'node:fs';

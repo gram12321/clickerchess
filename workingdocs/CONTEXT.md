@@ -6,7 +6,7 @@ product or code.
 
 | Term | Meaning |
 |---|---|
-| ClickerChess | The project name. Standard chess movement is implemented; the broader game loop remains open. |
+| ClickerChess | The project name. A chess-first RPG game is implemented; longer-term progression remains open. |
 | Local-only persistence | Data is kept on the player's device/browser for the current direction; the concrete storage API is undecided. |
 | Renderer | The technology responsible for drawing the game. A 2D or 3D approach is still open. |
 | Candidate | An option under consideration, not an approved dependency or architecture decision. |
