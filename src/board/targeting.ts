@@ -13,10 +13,20 @@ export function actionMark(kind: Action['kind']) {
   }
 }
 
-const autoPriority = { melee: 3, ranged: 2, move: 1 };
+function autoPriority(action: Action) {
+  const mark = actionMark(action.kind);
+  if (mark === 'melee') {
+    const fileDistance = Math.abs(action.to.charCodeAt(0) - action.from.charCodeAt(0));
+    const rankDistance = Math.abs(Number(action.to[1]) - Number(action.from[1]));
+    const faceToFace = Math.max(fileDistance, rankDistance) === 1;
+    return faceToFace ? 4 : 2;
+  }
+  return { ranged: 3, move: 1 }[mark];
+}
 
-/** Index one unit's legal actions for both input and previews. Equal priorities
- * stay together in rules order so promotion choices are never collapsed. */
+/** Index one unit's legal actions for both input and previews. Auto prefers
+ * ranged attacks, except for adjacent melee; equal priorities stay together
+ * in rules order so promotion choices are never collapsed. */
 export function groupTargets(actions: readonly Action[], mode: ActionMode): Targets {
   const targets = new Map<string, Action[]>();
   for (const action of actions) {
@@ -30,9 +40,10 @@ export function groupTargets(actions: readonly Action[], mode: ActionMode): Targ
       continue;
     }
     if (mode === 'auto') {
-      const current = autoPriority[actionMark(choices[0].kind)];
-      if (autoPriority[mark] < current) continue;
-      if (autoPriority[mark] > current) choices.length = 0;
+      const current = autoPriority(choices[0]);
+      const priority = autoPriority(action);
+      if (priority < current) continue;
+      if (priority > current) choices.length = 0;
     }
     choices.push(action);
   }

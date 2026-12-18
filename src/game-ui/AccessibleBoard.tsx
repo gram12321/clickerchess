@@ -20,7 +20,7 @@ type Props = {
 export function AccessibleBoard({ game, selected, targets, focusedSquare, setFocusedSquare, handleSquareKeyDown, selectSquare }: Props) {
   return <details className="accessible-board">
     <summary>Open accessible board and keyboard controls</summary>
-    <p className="instructions">Use arrow keys to navigate, Enter or Space to select a unit or destination. Auto prefers a legal melee attack. Choose Move / melee or Ranged above to override.</p>
+    <p className="instructions">Use arrow keys to navigate, Enter or Space to select a unit or destination. Auto prefers a ranged attack when available, except for face-to-face melee. Choose Move / melee or Ranged above to override.</p>
     <div className="board-frame"><table className="board" aria-label="Chess battlefield, viewed from White's side"><tbody>
       {displayRanks.map(rank => <tr key={rank}>{files.map((file, fileIndex) => {
         const square = `${file}${rank}`;

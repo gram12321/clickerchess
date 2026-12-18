@@ -6,17 +6,21 @@ import { actionMark, groupTargets } from './src/board/targeting.ts';
 
 const action = (kind, to, extra = {}) => ({ kind, from: 'a1', to, ...extra });
 
-test('each destination resolves independently and Auto prefers melee in either order', () => {
+test('Auto prefers ranged attacks except for face-to-face melee', () => {
   const melee = action('melee', 'a3');
   const ranged = action('ranged', 'a3');
   const other = action('ranged', 'b2');
   const move = action('move', 'a2');
   for (const pair of [[melee, ranged], [ranged, melee]]) {
     const actions = [...pair, other, move];
-    assert.deepEqual([...groupTargets(actions, 'auto')], [['a3', [melee]], ['b2', [other]], ['a2', [move]]]);
+    assert.deepEqual([...groupTargets(actions, 'auto')], [['a3', [ranged]], ['b2', [other]], ['a2', [move]]]);
     assert.deepEqual([...groupTargets(actions, 'move')], [['a3', [melee]], ['a2', [move]]]);
     assert.deepEqual([...groupTargets(actions, 'ranged')], [['a3', [ranged]], ['b2', [other]]]);
   }
+
+  const adjacentMelee = action('melee', 'a4', { from: 'a3' });
+  const adjacentRanged = action('ranged', 'a4', { from: 'a3' });
+  assert.deepEqual([...groupTargets([adjacentRanged, adjacentMelee], 'auto')], [['a4', [adjacentMelee]]]);
 });
 
 test('promotion choices retain their order and filtered destinations disappear', () => {

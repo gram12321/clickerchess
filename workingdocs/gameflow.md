@@ -40,11 +40,12 @@ the left and White's on the right. These figures are outside the playable grid.
 
 The 3D battlefield allows selecting either side's character for inspection and
 clicking a highlighted square, or dragging an active unit to one. Only units on
-the side to act can perform actions. Auto targeting prefers a legal melee
-attack, preserving class damage, over a ranged attack on the same target;
-otherwise it selects a legal ranged attack or move. Move / melee and Ranged
-controls override that preference, and Auto is restored after an
-action. The pointer indicates selection, movement, melee, ranged attacks or
+the side to act can perform actions. Auto targeting prefers a legal ranged
+attack when available, except that a face-to-face melee attack takes
+precedence over a ranged attack on the same target; otherwise it selects a
+legal melee attack or move. Move / melee and Ranged controls override that
+preference, and Auto is restored after an action. The pointer indicates
+selection, movement, melee, ranged attacks or
 camera manipulation as appropriate. Gold marks the selected square. Mint rings
 mark moves, coral chevrons mark melee targets, and blue sights mark ranged
 targets. Hover emphasizes the square under the pointer. Compact health meters
