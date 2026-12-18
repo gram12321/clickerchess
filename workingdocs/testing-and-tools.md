@@ -20,6 +20,12 @@ Run the development server from the repository root. Script definitions and
 dependency ranges are maintained in [package.json](../package.json), with
 resolved versions in [pnpm-lock.yaml](../pnpm-lock.yaml).
 
+## Game and scene checks
+
+With Node.js 26.15.0, run `node --test rpg-checks.mjs action-cursor-checks.mjs battlefield-checks.mjs`
+from the repository root to check game rules, shared targeting and scene-local
+model reuse. These checks do not replace browser or WebGL interaction testing.
+
 ## Pawn asset workflow
 
 Open [atelier.html](../atelier.html) at the Vite development server's

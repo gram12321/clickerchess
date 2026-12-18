@@ -8,7 +8,7 @@ is maintained in [gameflow.md](../gameflow.md), and current open choices in
 
 | Work | Responsible | Status |
 |---|---|---|
-| Courtyard, perspective board, lighting, picking and target markers | scene | Implemented in [Battlefield3D.tsx](../../src/Battlefield3D.tsx) |
+| Courtyard, perspective board, lighting, picking and target markers | scene | Implemented in [battlefieldScene.ts](../../src/battlefield/battlefieldScene.ts) and [battlefieldPointer.ts](../../src/battlefield/battlefieldPointer.ts) |
 | Procedural character roles and two factions | characters | Implemented; non-pawn roles remain stylized prototypes |
 | Detailed articulated pawn guard, textures, rig and march cycle | pawn-art agents | Integrated; generated in code, not production/scanned assets |
 | Pawn animation, facing, and reuse across moves | animation/integration | Implemented; detailed choreography remains open |

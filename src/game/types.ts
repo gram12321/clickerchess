@@ -1,8 +1,7 @@
 import type { Color, Piece, PieceType } from './pieceTypes.ts';
+import type { Promotion, UpgradeKey } from './rules.ts';
 export type { Color, PieceType } from './pieceTypes.ts';
-
-export const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const;
-export type Promotion = typeof PROMOTIONS[number];
+export type { Promotion } from './rules.ts';
 export type UnitClass = 'Pawn' | 'Officer' | 'Royalty';
 export type Unit = Piece & {
   id: string;
@@ -14,7 +13,7 @@ export type Unit = Piece & {
   evade: boolean;
   moved: boolean;
 };
-export type Setup = Record<Color, { bishopRanged: boolean; rookRanged: boolean; kingEvade: boolean }>;
+export type Setup = Record<Color, Record<UpgradeKey, boolean>>;
 export type Action = {
   kind: 'move' | 'melee' | 'ranged' | 'castle' | 'enPassant';
   from: string;

@@ -1,6 +1,6 @@
 # Battlefield camera controls
 
-Camera controls are implemented in [battlefieldCamera.ts](../../src/battlefieldCamera.ts) and integrated by [Battlefield3D.tsx](../../src/Battlefield3D.tsx). They affect only the view, not chess state.
+Camera controls are implemented in [battlefieldCamera.ts](../../../src/battlefield/battlefieldCamera.ts) and integrated by [battlefieldScene.ts](../../../src/battlefield/battlefieldScene.ts). They affect only the view, not chess state.
 
 | Work | Responsible | Status |
 |---|---|---|
@@ -13,5 +13,5 @@ Mouse wheel zoom is scoped to the battlefield canvas. HTML camera buttons provid
 rotate, tilt, zoom, and reset actions. `prefers-reduced-motion` is respected by
 the battlefield animations; camera movement is user-triggered.
 
-See [gameflow.md](../gameflow.md) for player-facing controls and
-[battlefield.md](battlefield.md) for scene and asset follow-ups.
+See [gameflow.md](../../gameflow.md) for player-facing controls and
+[battlefield.md](../battlefield.md) for scene and asset follow-ups.

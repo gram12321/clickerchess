@@ -2,15 +2,15 @@ import type { Action, Game, GameEvent, Unit } from './types.ts';
 import { isSquare, coordinate, squareAt } from './squares.ts';
 import { makeUnit } from './setup.ts';
 import { positionKey } from './position.ts';
-import { castleRoutes, getLegalActions, hasLegalAction, slides } from './actions.ts';
+import { getLegalActions, hasLegalAction, slides } from './actions.ts';
 import { opposite } from './pieceTypes.ts';
+import { CASTLE_ROUTES, EVADE_CHANCE, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
 
 export * from './types.ts';
 export { defaultSetup, createInitialGame } from './setup.ts';
 export { getLegalActions } from './actions.ts';
 
-export const RANGED_DAMAGE = 1;
-export const EVADE_CHANCE = 0.1;
+export { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
 
 function describeAction(attacker: Unit, action: Action, events: GameEvent[]) {
   const hit = events.find(event => event.type === 'damage' || event.type === 'evade');
@@ -52,7 +52,7 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     }
     if (action.kind === 'castle') {
       const rank = action.from[1];
-      const route = castleRoutes.find(candidate => candidate.kingTo === action.to[0])!;
+      const route = CASTLE_ROUTES.find(candidate => candidate.kingTo === action.to[0])!;
       move(route.rookFrom + rank, route.rookTo + rank);
     }
   } else {
@@ -105,7 +105,7 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     const key = positionKey(next);
     next.positionCounts[key] = (next.positionCounts[key] ?? 0) + 1;
     // Threefold repetition is the initial policy; a no-progress threshold is deferred.
-    if (next.positionCounts[key] >= 3 || !hasLegalAction(next)) next.status = 'draw';
+    if (next.positionCounts[key] >= REPETITION_DRAW_COUNT || !hasLegalAction(next)) next.status = 'draw';
   }
   return next;
 }

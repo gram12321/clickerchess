@@ -1,16 +1,22 @@
-import { PROMOTIONS, type Action, type Game, type Unit, type PieceType } from './types.ts';
+import { type Action, type Game, type Unit, type PieceType } from './types.ts';
 import { isSquare, coordinate, squareAt, type Square } from './squares.ts';
+import {
+  CASTLE_ROUTES,
+  MOVE_DIRECTIONS,
+  PAWN_PROMOTION_RANKS,
+  PAWN_START_RANK,
+  PROMOTIONS,
+  RANGED_RANGE,
+  SLIDING_MAX_DISTANCE,
+} from './rules.ts';
 
 type Vector = readonly [dx: number, dy: number];
-const straight = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-const diagonal = [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
-const combined = [...straight, ...diagonal];
 const directions: Record<Exclude<PieceType, 'pawn'>, readonly Vector[]> = {
-  bishop: diagonal,
-  rook: straight,
-  queen: combined,
-  king: combined,
-  knight: [[1, 2], [1, -2], [-1, 2], [-1, -2], [2, 1], [2, -1], [-2, 1], [-2, -1]],
+  bishop: MOVE_DIRECTIONS.diagonal,
+  rook: MOVE_DIRECTIONS.straight,
+  queen: [...MOVE_DIRECTIONS.straight, ...MOVE_DIRECTIONS.diagonal],
+  king: [...MOVE_DIRECTIONS.straight, ...MOVE_DIRECTIONS.diagonal],
+  knight: MOVE_DIRECTIONS.knight,
 };
 
 export function slides(type: PieceType) {
@@ -25,7 +31,7 @@ function pawnActions(game: Game, from: Square, pawn: Unit, actions: Action[]) {
   function add(to: Square, target?: Unit) {
     const kind = target ? 'melee' : 'move';
     const arrives = !target || target.hp <= pawn.damage;
-    if (arrives && (to[1] === '8' || to[1] === '1')) {
+    if (arrives && PAWN_PROMOTION_RANKS.some(rank => rank === to[1])) {
       for (const promotion of PROMOTIONS) actions.push({ kind, from, to, promotion });
     } else {
       actions.push({ kind, from, to });
@@ -36,7 +42,7 @@ function pawnActions(game: Game, from: Square, pawn: Unit, actions: Action[]) {
   if (one && !board[one]) {
     add(one);
     const two = squareAt(x, y + dy * 2);
-    if (!pawn.moved && y === (pawn.color === 'white' ? 1 : 6) && two && !board[two]) add(two);
+    if (!pawn.moved && y === PAWN_START_RANK[pawn.color] && two && !board[two]) add(two);
   }
   for (const dx of [-1, 1]) {
     const to = squareAt(x + dx, y + dy);
@@ -52,15 +58,10 @@ function pawnActions(game: Game, from: Square, pawn: Unit, actions: Action[]) {
 }
 
 // The same routes drive eligibility and the rook's move during resolution.
-export const castleRoutes = [
-  { kingTo: 'c', rookFrom: 'a', rookTo: 'd', path: ['b', 'c', 'd'] },
-  { kingTo: 'g', rookFrom: 'h', rookTo: 'f', path: ['f', 'g'] },
-] as const;
-
 function castles(board: Game['board'], from: Square, king: Unit, actions: Action[]) {
   const rank = king.color === 'white' ? '1' : '8';
   if (king.moved || from !== `e${rank}`) return;
-  for (const { kingTo, rookFrom, path } of castleRoutes) {
+  for (const { kingTo, rookFrom, path } of CASTLE_ROUTES) {
     const rook = board[rookFrom + rank];
     if (rook?.type !== 'rook' || rook.color !== king.color || rook.moved) continue;
     if (path.every(file => !board[file + rank])) actions.push({ kind: 'castle', from, to: kingTo + rank });
@@ -78,7 +79,7 @@ function collectActions(game: Game, from: string, actions: Action[]) {
   // after physical actions, in the same direction order as before.
   const ranged: Action[] | undefined = sliding && unit.ranged ? [] : undefined;
   for (const [dx, dy] of directions[unit.type]) {
-    for (let distance = 1; distance <= (sliding ? 7 : 1); distance++) {
+    for (let distance = 1; distance <= (sliding ? SLIDING_MAX_DISTANCE : 1); distance++) {
       const to = squareAt(x + dx * distance, y + dy * distance);
       if (!to) break;
       const target = game.board[to];
@@ -88,7 +89,7 @@ function collectActions(game: Game, from: string, actions: Action[]) {
       }
       if (target.color !== unit.color) {
         actions.push({ kind: 'melee', from, to });
-        if (distance <= 2) ranged?.push({ kind: 'ranged', from, to });
+        if (distance <= RANGED_RANGE) ranged?.push({ kind: 'ranged', from, to });
       }
       break;
     }
