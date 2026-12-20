@@ -2,7 +2,7 @@ import type { Color, Game, Unit } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { opposite } from '../game/pieceTypes.ts';
 
-const WIN_SCORE = 1_000_000;
+export const WIN_SCORE = 1_000_000;
 const MOBILITY_WEIGHT = 2;
 
 // Values and weights are intentionally small and centralized for easy tuning.

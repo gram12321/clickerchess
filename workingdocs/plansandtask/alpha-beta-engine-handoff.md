@@ -7,12 +7,14 @@ Fairy-Stockfish, OpenSpiel or another external chess engine. The engine should
 search the existing Clicker Chess rules rather than reimplement chess movement
 or combat logic.
 
-This handoff guided the first implementation. The domain-only engine is now
+This handoff guided the first implementation. The domain search engine is
 implemented under [`src/ai/`](../../src/ai/), with focused coverage in
-[`ai-checks.mjs`](../../ai-checks.mjs). It is not yet connected to an AI player
-or UI controls; those remain outside this slice.
+[`ai-checks.mjs`](../../ai-checks.mjs). A later slice presents its analysis in
+the game UI; see [`gameflow.md`](../gameflow.md) for current behavior and
+limits. An AI player remains unimplemented.
 
-The focused and existing game/scene checks passed (30 tests total) with
+At completion of the initial engine slice, the focused and existing game/scene
+checks passed (30 tests total) with
 `node --test ai-checks.mjs rpg-checks.mjs action-cursor-checks.mjs
 battlefield-checks.mjs`. `pnpm build` and `git diff --check` also passed. Vite
 reported its existing greater-than-500-kB chunk advisory.
@@ -220,7 +222,7 @@ Do not include in the first implementation:
 After the deterministic Alpha-Beta baseline is verified, consider the following
 in separate slices:
 
-1. Web Worker execution and time-based thinking.
+1. Time-based thinking and worker execution for a computer player.
 2. Better evaluation and AI-versus-AI balance tests.
 3. MCTS for large action spaces or weaker evaluation certainty.
 4. Explicit chance nodes for evasion and random spells.

@@ -1,11 +1,10 @@
 import type { Action, Color, Game, Unit } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { applyAction } from '../game/rpg.ts';
-import { evaluatePosition } from './evaluate.ts';
+import { evaluatePosition, WIN_SCORE } from './evaluate.ts';
 
 const DEFAULT_MAX_DEPTH = 3;
 const DEFAULT_MAX_NODES = 20_000;
-const WIN_SCORE = 1_000_000;
 const RANDOMNESS_BOUNDARY_ERROR = new Error('Random action outcome reached during deterministic search.');
 
 export type SearchOptions = {

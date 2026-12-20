@@ -4,6 +4,7 @@ import { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, type Game, type Setup, type Un
 import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { AccessibleBoard } from './AccessibleBoard';
 import { BattleLogs } from './BattleLogs';
+import { EvaluationCard } from './EvaluationCard';
 import { useBattle } from './useBattle';
 
 function statusText(game: Game): string {
@@ -57,6 +58,7 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
       </section>}
       </div>
       <aside className="battle-sidebar" aria-label="Battle information">
+        <EvaluationCard game={game} />
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>

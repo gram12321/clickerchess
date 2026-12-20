@@ -62,6 +62,19 @@ The 2D board offers click selection and keyboard navigation with arrow
 keys, Enter and Space; it displays unit HP and shares the same state and actions.
 It remains available when 3D cannot initialize.
 
+A live position-evaluation card analyzes the current game in a background
+worker, updating after each action. Its bounded Alpha-Beta search displays a
+White-relative heuristic score and a visual bar: positive favors White and
+negative favors Black. The bar is not a win probability, and this RPG-specific
+estimate is not a Stockfish evaluation. The card reports search depth and, when
+applicable, that the node limit was reached or no search depth completed. A
+winning line is a search prediction, not a finished game; once the result is
+ready, completed games show their actual outcome. The card shows an analyzing
+or unavailable state when a result is pending or cannot be obtained. During an
+ongoing game, positions with a live evade-enabled unit are unsupported because
+the search does not model random evasion. This is advisory current-position
+analysis, not an AI opponent or move-history analysis.
+
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
 zooms it. Camera buttons provide rotation, tilt, zoom and reset by keyboard or
 pointer. At default zoom the camera adjusts its distance during rotation to
