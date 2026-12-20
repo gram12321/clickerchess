@@ -7,7 +7,8 @@ import { opposite } from './pieceTypes.ts';
 import { CASTLE_ROUTES, EVADE_CHANCE, KNIGHT_DOUBLE_DAMAGE_CHANCE, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
 export * from './types.ts';
 export { defaultSetup, createInitialGame } from './setup.ts';
-export { getLegalActions } from './actions.ts';
+export { getLegalActions, getPseudoLegalActions } from './actions.ts';
+export { getCheckThreats } from './actions.ts';
 export { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
 
 function describeAction(attacker: Unit, action: Action, events: GameEvent[]) {

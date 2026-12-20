@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { groupTargets, type ActionMode, type Targets } from '../board/targeting';
-import { applyAction, createInitialGame, getLegalActions, type Action, type Game, type Setup } from '../game/rpg';
+import { applyAction, createInitialGame, getLegalActions, getPseudoLegalActions, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
 import { startAiTurn } from './aiTurn';
 import type { SearchOptions } from '../ai/search.ts';
@@ -24,6 +24,7 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   });
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<ActionMode>('auto');
+  const [actionNotice, setActionNotice] = useState('');
   const [pending, setPending] = useState<readonly Action[]>([]);
   const [focusedSquare, setFocusedSquare] = useState('a8');
   const promotionRef = useRef<HTMLButtonElement>(null);
@@ -64,6 +65,11 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   const selectedUnit = selected ? game.board[selected] : undefined;
   const actions = useMemo(() => humanTurn && selected ? getLegalActions(game, selected) : [], [game, selected, humanTurn]);
   const targets = useMemo(() => groupTargets(actions, mode), [actions, mode]);
+  const blockedTargets = useMemo(() => {
+    if (!humanTurn || !selected || game.board[selected]?.color !== game.turn) return new Set<string>();
+    const candidates = groupTargets(getPseudoLegalActions(game, selected), mode);
+    return new Set([...candidates.keys()].filter(square => !targets.has(square)));
+  }, [game, humanTurn, selected, mode, targets]);
 
   // A fast drag can finish before React commits the new selection.
   function targetsFor(from: string): Targets {
@@ -74,7 +80,8 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   function finishAction(action: Action) {
     if (!humanTurn) return;
     const next = applyAction(game, action);
-    if (next === game) return;
+    if (next === game) { setActionNotice('Illegal action: choose a highlighted action allowed by the current King-safety rules.'); return; }
+    setActionNotice('');
     const shouldFocusBoard = returnToBoard.current || boardHasFocus();
     returnToBoard.current = false;
     // Keep every actually committed position with its action. The transition is
@@ -92,7 +99,15 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   function attemptAction(from: string, to: string): boolean {
     if (!humanTurn) return false;
     const choices = targetsFor(from).get(to);
-    if (!choices?.length) return false;
+    if (!choices?.length) {
+      if (game.board[from]?.color === game.turn && from !== to) {
+        const candidate = groupTargets(getPseudoLegalActions(game, from), mode).has(to);
+        setActionNotice(candidate
+          ? `Illegal action ${from} to ${to}: it does not meet the King safety rules. Choose a highlighted action.`
+          : `No available action from ${from} to ${to} in ${mode} mode. Choose a highlighted action.`);
+      }
+      return false;
+    }
     if (choices.some(action => action.promotion)) {
       returnToBoard.current = boardHasFocus();
       setPending(choices);
@@ -103,14 +118,21 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   }
 
   function drop(from: string, to: string | null) {
-    if (!to || !attemptAction(from, to)) setSelected(null);
+    if (to && !attemptAction(from, to)) setSelected(from);
   }
 
   function selectSquare(square: string) {
     if (pending.length || !humanTurn) return;
+    if (square !== selected && game.board[square]?.color === game.turn && !targets.has(square)) {
+      setActionNotice('');
+      setSelected(square);
+      return;
+    }
     // Highlighted attacks take precedence; other occupied squares inspect either side.
     if (selected && attemptAction(selected, square)) return;
-    setSelected(game.board[square] && square !== selected ? square : null);
+    if (!selected || game.board[square] || square === selected) {
+      setSelected(game.board[square] && square !== selected ? square : null);
+    }
   }
 
   function handleSquareKeyDown(event: KeyboardEvent<HTMLButtonElement>, square: string) {
@@ -131,9 +153,9 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   }
 
   return {
-    game, positions, selected, selectedUnit, mode, setMode, targets, targetsFor,
+    game, positions, selected, selectedUnit, mode, setMode: (next: ActionMode) => { setActionNotice(''); setMode(next); }, targets, targetsFor, blockedTargets, actionNotice,
     humanTurn, aiStatus, retryAi,
-    startDrag: (square: string) => { if (humanTurn) setSelected(square); }, drop, selectSquare,
+    startDrag: (square: string) => { if (humanTurn) { setActionNotice(''); setSelected(square); } }, drop, selectSquare,
     pending, promotionRef, finishAction, cancelPromotion,
     focusedSquare, setFocusedSquare, handleSquareKeyDown,
   };

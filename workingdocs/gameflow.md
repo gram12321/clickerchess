@@ -33,10 +33,23 @@ An upgraded King has a passive 10% chance to evade a ranged attack; evasion
 still consumes the attacker's turn. An upgraded Knight has a 20% chance to
 deal double damage in melee. Both effects are resolved as a single random roll
 when the action is applied. A King defeated by either attack ends the game.
-Check, checkmate and self-check restrictions are not enforced.
+Direct unobstructed attacks threaten the King. Legal replies must remove at
+least one existing threat, prioritizing guaranteed lethal attacks, then melee,
+then ranged. They may not introduce a new lethal threat or increase the highest
+threat category or replace a melee threat with a more damaging melee threat.
+Normally a safe King may not be placed in check. Kings may approach and attack
+each other in melee, but this exception does not excuse other checks. A ranged
+attack against an evade-enabled King is not guaranteed lethal. A defensive
+action must meet the rule for every possible random outcome. If no such action
+exists, the player must attack a checking piece if possible, even if it survives.
+If no checking piece can be attacked, any otherwise valid action is allowed.
+These fallbacks apply to lethal and nonlethal checks; the opposing player must
+still attack and defeat the King to win. Check status and rejected destinations
+are reported in the battle interface.
 
-Castling retains starting-position, unmoved-piece and empty-path requirements,
-without attacked-square restrictions. En passant is available on the immediate
+Castling retains starting-position, unmoved-piece and empty-path requirements;
+its resulting position must meet the King-safety rule, but the traversed square
+is not separately checked. En passant is available on the immediate
 reply to a two-square pawn move; a lethal attack moves the attacking Pawn to
 the usual destination, while a surviving defender leaves both Pawns in place.
 Promotion occurs when a Pawn actually reaches the last rank, to a chosen Queen,

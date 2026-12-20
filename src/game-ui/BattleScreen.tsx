@@ -1,6 +1,7 @@
 import { ActionArt } from './ActionArt';
 import { UnitArt } from './UnitArt';
-import { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, type Game, type Setup, type Unit } from '../game/rpg';
+import { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, getCheckThreats, type Game, type Setup, type Unit } from '../game/rpg';
+import { getCheckResponse } from '../game/actions';
 import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { AccessibleBoard } from './AccessibleBoard';
 import { BattleLogs } from './BattleLogs';
@@ -37,16 +38,23 @@ function UnitDetails({ unit }: { unit: Unit }) {
 export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; onNewGame: () => void }) {
   const {
     game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
+    actionNotice, blockedTargets,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
     selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi,
   } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions);
   const evaluations = usePositionEvaluations(positions);
   const evaluation = evaluations[positions.length - 1];
+  const checks = game.status === 'playing' ? getCheckThreats(game) : [];
+  const checkResponse = checks.length ? getCheckResponse(game).mode : 'none';
   return <main className="app battle-app">
     <header className="page-header">
       <p className="eyebrow">ClickerChess</p>
       <h1>Chess battlefield</h1>
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
+      {checks.length > 0 && <p className="check-warning" role="status" aria-live="polite">
+        Check — {checks.some(threat => threat.lethal) ? 'lethal threat' : checks.some(threat => threat.kind === 'melee') ? 'melee threat' : 'ranged threat'} from {[...new Set(checks.map(threat => threat.square))].join(', ')}. {checkResponse === 'attack' ? 'No defense is available; attack a checking piece.' : checkResponse === 'any' ? 'No defense or attack on a checker is available; choose any available action.' : 'Choose a legal response.'}
+      </p>}
+      {actionNotice && <p className="check-error" role="alert">{actionNotice}</p>}
       {versusAI && <div role="status" aria-live="polite">
         {aiStatus === 'thinking' && `Computer (${humanColor === 'white' ? 'Black' : 'White'}) is thinking…`}
         {aiStatus === 'unsupported' && 'The computer cannot evaluate this position. Start a new game or try again.'}
@@ -86,6 +94,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
             </button>
           </div>
           <p className="card-hint">On your turn, inspect a unit and select a highlighted square. Auto chooses an available action; the controls can override it.</p>
+          {blockedTargets.size > 0 && <p className="check-blocked-summary">King safety blocks {selected} to {Array.from(blockedTargets).sort().join(', ')} in {mode} mode.</p>}
           <div className="action-modes" role="group" aria-label="Action preference">
             <button className="action-button" type="button" aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>
               <ActionArt name="auto" /> Auto
@@ -107,7 +116,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
       </aside>
     </div>
     <AccessibleBoard
-      game={game} selected={selected} targets={targets} focusedSquare={focusedSquare}
+      game={game} selected={selected} targets={targets} blockedTargets={blockedTargets} checkedKing={checks.length > 0} focusedSquare={focusedSquare}
       setFocusedSquare={setFocusedSquare} handleSquareKeyDown={handleSquareKeyDown}
       selectSquare={selectSquare}
     />

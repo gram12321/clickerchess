@@ -55,8 +55,72 @@ test('ranged directions, two-square range and either color blocks', () => {
   assert.equal(has(state, 'ranged', 'a1', 'a2'), true);
   state = game({ ...kings(), a1: rook, a4: target });
   assert.equal(has(state, 'ranged', 'a1', 'a4'), false);
-  state = game({ ...kings(), c1: unit('c1', { ranged: true }), e3: target });
+  state = game({ ...kings(), c1: unit('c1', { ranged: true }), e3: unit('a7') });
   assert.equal(has(state, 'ranged', 'c1', 'e3'), true);
+});
+
+test('check requires a reply and prevents exposing a more damaging attacker', () => {
+  const state = game({ e1: unit('e1'), a8: unit('e8'), d2: unit('d7'), e3: unit('a8'), e2: unit('a2') });
+  assert.equal(has(state, 'move', 'e2', 'e4'), false);
+  assert.equal(has(state, 'move', 'e1', 'f1'), true);
+  const escalation = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7'), a1: unit('d8'), d1: unit('a1') });
+  assert.equal(has(escalation, 'melee', 'd1', 'd2'), false);
+});
+
+test('one of multiple checks may be removed, but a new lethal threat is forbidden', () => {
+  const state = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') });
+  assert.equal(has(state, 'melee', 'd1', 'd2'), true);
+  assert.equal(has(state, 'move', 'd1', 'd3'), false);
+});
+
+test('Kings can approach and trade melee while other checks still require defense', () => {
+  let state = game({ e1: unit('e1'), e3: unit('e8') });
+  assert.equal(has(state, 'move', 'e1', 'e2'), true);
+  state = game({ e2: unit('e1'), e3: unit('e8') });
+  assert.equal(has(state, 'melee', 'e2', 'e3'), true);
+  const next = act(state, 'melee', 'e2', 'e3');
+  assert.equal(next.board.e3.hp, 5);
+  state = game({ e2: unit('e1'), e3: unit('e8'), a2: unit('a8') });
+  assert.equal(has(state, 'melee', 'e2', 'e3'), false);
+});
+
+test('one of two lethal checking pieces may remain, but unrelated play is illegal', () => {
+  const state = game({ e1: unit('e1', { hp: 1 }), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') });
+  assert.equal(has(state, 'melee', 'd1', 'd2'), true);
+  assert.equal(has(state, 'move', 'd1', 'd3'), false);
+});
+
+test('a probabilistic critical hit cannot be the only way a defensive action works', () => {
+  const state = game({ e2: unit('e1'), h8: unit('e8'), d3: unit('d8', { hp: 4 }), b2: unit('b1', { doubleDamage: true }) });
+  assert.equal(has(state, 'melee', 'b2', 'd3'), false);
+});
+
+test('when no defense exists, attacking a checking piece is required before unrelated actions', () => {
+  for (const hp of [8, 1]) {
+    const state = game({ a1: unit('e1', { hp }), h8: unit('e8'), a2: unit('a2'), b1: unit('b2'), b2: unit('c2'), b3: unit('b8'), d2: unit('b1') });
+    assert.equal(has(state, 'melee', 'd2', 'b3'), true);
+    assert.equal(has(state, 'move', 'a2', 'a3'), false);
+    const next = act(state, 'melee', 'd2', 'b3');
+    assert.equal(next.board.b3.hp, 1);
+    assert.equal(next.turn, 'black');
+    assert.deepEqual(getLegalActions(state, 'd2'), getLegalActions(state).filter(action => action.from === 'd2'));
+  }
+});
+
+test('fallback attacks remain forbidden if any other piece can properly defend', () => {
+  const state = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7', { hp: 4, maxHp: 4 }), b1: unit('b1') });
+  assert.equal(has(state, 'move', 'e1', 'f1'), true);
+  assert.equal(has(state, 'melee', 'b1', 'd2'), false);
+  assert.deepEqual(getLegalActions(state, 'b1'), getLegalActions(state).filter(action => action.from === 'b1'));
+});
+
+test('when neither defense nor an attack on a checker exists, ordinary actions are allowed', () => {
+  for (const hp of [8, 1]) {
+    const state = game({ a1: unit('e1', { hp }), h8: unit('e8'), a2: unit('a2'), b1: unit('a1'), b2: unit('b2'), c2: unit('b8') });
+    assert.equal(has(state, 'move', 'b2', 'b3'), true);
+    assert.equal(act(state, 'move', 'b2', 'b3').status, 'playing');
+    assert.deepEqual(getLegalActions(state, 'b2'), getLegalActions(state).filter(action => action.from === 'b2'));
+  }
 });
 
 test('ranged deals one damage, never moves attacker and spends turn', () => {
