@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import type { AnalysisLine, AnalysisResult } from '../ai/analysis.ts';
 import { WIN_SCORE } from '../ai/evaluate.ts';
 import { applyAction, type Action, type Game } from '../game/rpg';
@@ -36,17 +36,17 @@ function lineScore(game: Game, result: AnalysisResult, line: AnalysisLine): stri
   }).label;
 }
 
-function AnalysisContent({ game }: { game: Game }) {
-  const analysis = useAnalysis(game, true);
-  if (analysis.status === 'pending') return <p className="analysis-status" role="status">Analyzing this position…</p>;
-  if (analysis.status === 'error') return <p className="analysis-status" role="status">Analysis is unavailable. Close and reopen to try again.</p>;
+function AnalysisContent({ game, options }: { game: Game; options: { maxDepth: number; maxTimeMs: number; continueAfterTime: boolean; maxLines: number } }) {
+  const analysis = useAnalysis(game, true, options);
+  if (analysis.status === 'pending') return <div className="analysis-progress"><p className="analysis-status" role="status">Preparing search: up to depth {options.maxDepth} moves, showing {options.maxLines} candidate lines. Results appear after each completed depth.{options.continueAfterTime ? ` Search continues beyond the ${options.maxTimeMs / 1000}s time budget, up to the selected depth or safety cap.` : ` Search stops at the ${options.maxTimeMs / 1000}s budget.`}</p><progress aria-label="Analysis search is starting" /></div>;
+  if (analysis.status === 'error') return <p className="analysis-status" role="status">The analysis worker stopped unexpectedly before returning a result. Close and reopen to retry. Your position was not changed.</p>;
   const { result } = analysis;
   if (result.status === 'terminal') return <p className="analysis-status" role="status">The game is over; there are no moves to analyze.</p>;
   if (!result.lines.length) return <p className="analysis-status" role="status">The search limit was reached before a complete ranking was found.</p>;
   return <>
-    <p className="analysis-meta" role="status">Depth {result.depth} {result.depth === 1 ? 'ply' : 'plies'}{result.status === 'limited' ? ' · Search limit reached' : ''}</p>
-    <p className="analysis-hint">Estimates use ClickerChess rules, not a standard chess engine. + favors White, − favors Black; scores are not win probabilities.</p>
-    <ol className="analysis-lines" aria-label="Top engine moves">
+    <p className="analysis-meta" role="status">{analysis.searching ? `Searching deeper · showing completed depth ${result.depth}` : `Search finished at depth ${result.depth}`}{result.status === 'limited' ? ` · ${result.limitReason === 'nodes' ? 'Engine safety cap reached' : 'Time budget reached'}; showing last complete depth.` : ''}</p>
+    {analysis.searching && <progress className="analysis-progress-bar" aria-label={`Searching deeper than depth ${result.depth}`} />}
+    <ol key={result.depth} className={`analysis-lines${analysis.searching ? ' analysis-lines-updating' : ''}`} aria-label="Top engine moves">
       {result.lines.map((line, index) => {
         const moves = describeLine(game, line);
         return <li className="analysis-line" key={`${line.action.kind}-${line.action.from}-${line.action.to}-${line.action.promotion ?? ''}`}>
@@ -59,12 +59,16 @@ function AnalysisContent({ game }: { game: Game }) {
         </li>;
       })}
     </ol>
-    <p className="analysis-hint">Continuations show the best replies found; if a King can evade, the shown line assumes the attack hits.</p>
   </>;
 }
 
 export function AnalysisPanel({ game }: { game: Game }) {
   const [open, setOpen] = useState(false);
+  const [maxDepth, setMaxDepth] = useState(3);
+  const [maxTimeMs, setMaxTimeMs] = useState(3000);
+  const [continueAfterTime, setContinueAfterTime] = useState(false);
+  const [maxLines, setMaxLines] = useState(3);
+  const options = useMemo(() => ({ maxDepth, maxTimeMs, continueAfterTime, maxLines }), [maxDepth, maxTimeMs, continueAfterTime, maxLines]);
   return <section className="battle-card analysis-panel" aria-labelledby="analysis-heading">
     <div className="panel-heading">
       <h2 id="analysis-heading">Engine analysis</h2>
@@ -72,6 +76,15 @@ export function AnalysisPanel({ game }: { game: Game }) {
         {open ? 'Close analysis' : 'Analyze position'}
       </button>
     </div>
-    <div id="analysis-content">{open && <AnalysisContent game={game} />}</div>
+    <div id="analysis-content">{open && <><div className="analysis-options" aria-label="Analysis search options">
+      <label>Depth <select value={maxDepth} onChange={event => setMaxDepth(Number(event.target.value))}>{[2, 3, 4, 5, 6, 7, 8].map(depth => <option key={depth} value={depth}>{depth} moves</option>)}</select></label>
+      <label>Time <select value={maxTimeMs} onChange={event => setMaxTimeMs(Number(event.target.value))}>{[1000, 3000, 5000, 10000].map(time => <option key={time} value={time}>{time / 1000}s</option>)}</select></label>
+      <label>Lines <select value={maxLines} onChange={event => setMaxLines(Number(event.target.value))}>{[3, 5, 8, 10].map(count => <option key={count} value={count}>{count} lines</option>)}</select></label>
+      <label className="analysis-continue"><input type="checkbox" checked={continueAfterTime} onChange={event => setContinueAfterTime(event.target.checked)} /> Keep searching after time</label>
+    </div><AnalysisContent game={game} options={options} /></>}</div>
   </section>;
 }
+
+
+
+

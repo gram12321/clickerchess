@@ -9,7 +9,7 @@ import { EvaluationRail } from './EvaluationCard';
 import { AnalysisPanel } from './AnalysisPanel';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
-import type { HumanColor } from './SetupScreen';
+import type { AiOptions, HumanColor } from './SetupScreen';
 
 function statusText(game: Game): string {
   if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — the opposing King was defeated`;
@@ -28,17 +28,18 @@ function UnitDetails({ unit }: { unit: Unit }) {
         <span aria-label="Range 2 squares"><Glyph name="range" /><span className="visually-hidden">Range </span>2</span>
       </>}
       {unit.evade && <span aria-label={`Ranged evasion ${EVADE_CHANCE * 100}%`}><Glyph name="evade" /><span className="visually-hidden">Ranged evasion </span>{EVADE_CHANCE * 100}%</span>}
+      {unit.doubleDamage && <span aria-label="Melee critical strike chance 20%"><Glyph name="critical" /><span className="visually-hidden">Melee critical strike chance </span>20%</span>}
       {unit.type === 'knight' && <span aria-label="Can jump over units"><Glyph name="jump" /><span className="visually-hidden">Can jump over units</span></span>}
     </div>
   </>;
 }
 
-export function BattleScreen({ setup, versusAI, humanColor, onNewGame }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; onNewGame: () => void }) {
+export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; onNewGame: () => void }) {
   const {
     game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
     selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi,
-  } = useBattle(setup, versusAI ? humanColor : undefined);
+  } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions);
   const evaluations = usePositionEvaluations(positions);
   const evaluation = evaluations[positions.length - 1];
   return <main className="app battle-app">

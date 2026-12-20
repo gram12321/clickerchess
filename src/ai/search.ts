@@ -1,7 +1,7 @@
 import type { Action, Color, Game } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { applyAction } from '../game/rpg.ts';
-import { EVADE_CHANCE } from '../game/rules.ts';
+import { EVADE_CHANCE, KNIGHT_DOUBLE_DAMAGE_CHANCE } from '../game/rules.ts';
 import { evaluatePosition, WIN_SCORE } from './evaluate.ts';
 
 const DEFAULT_MAX_DEPTH = 3;
@@ -11,6 +11,7 @@ const RANDOMNESS_BOUNDARY_ERROR = new Error('Random action outcome reached durin
 export type SearchOptions = {
   maxDepth?: number;
   maxNodes?: number;
+  maxTimeMs?: number;
 };
 
 export type SearchStatus = 'searched' | 'limited' | 'terminal' | 'unsupported';
@@ -24,6 +25,7 @@ export type SearchResult = {
   elapsedMs: number;
   principalVariation: Action[];
   reason?: 'random-evasion';
+  limitReason?: 'time' | 'nodes';
 };
 
 type NodeResult = { score: number; principalVariation: Action[] };
@@ -43,7 +45,17 @@ function orderedActions(game: Game): Action[] {
 }
 
 function hasRandomOutcome(game: Game, action: Action): boolean {
-  return action.kind === 'ranged' && !!game.board[action.to]?.evade;
+  const attacker = game.board[action.from];
+  const defender = game.board[action.to];
+  return (action.kind === 'ranged' && !!defender?.evade)
+    || (action.kind === 'melee' && attacker?.type === 'knight' && attacker.doubleDamage);
+}
+
+function outcomeRolls(game: Game, action: Action): { probability: number; roll: number }[] {
+  if (action.kind === 'ranged' && game.board[action.to]?.evade) {
+    return [{ probability: EVADE_CHANCE, roll: 0 }, { probability: 1 - EVADE_CHANCE, roll: EVADE_CHANCE }];
+  }
+  return [{ probability: 1 - KNIGHT_DOUBLE_DAMAGE_CHANCE, roll: KNIGHT_DOUBLE_DAMAGE_CHANCE }, { probability: KNIGHT_DOUBLE_DAMAGE_CHANCE, roll: 0 }];
 }
 
 function terminalScore(game: Game, perspective: Color, ply: number): number | undefined {
@@ -54,12 +66,14 @@ function terminalScore(game: Game, perspective: Color, ply: number): number | un
   return undefined;
 }
 
-function validateOptions(options: SearchOptions): { maxDepth: number; maxNodes: number } {
+function validateOptions(options: SearchOptions): { maxDepth: number; maxNodes: number; maxTimeMs: number } {
   const maxDepth = options.maxDepth ?? DEFAULT_MAX_DEPTH;
   const maxNodes = options.maxNodes ?? DEFAULT_MAX_NODES;
+  const maxTimeMs = options.maxTimeMs ?? Infinity;
   if (!Number.isInteger(maxDepth) || maxDepth < 1) throw new RangeError('maxDepth must be a positive integer.');
   if (!Number.isInteger(maxNodes) || maxNodes < 0) throw new RangeError('maxNodes must be a non-negative integer.');
-  return { maxDepth, maxNodes };
+  if (!(maxTimeMs > 0)) throw new RangeError('maxTimeMs must be positive.');
+  return { maxDepth, maxNodes, maxTimeMs };
 }
 
 function noSearchResult(status: 'terminal' | 'unsupported', score: number, elapsedMs: number, reason?: 'random-evasion'): SearchResult {
@@ -69,7 +83,7 @@ function noSearchResult(status: 'terminal' | 'unsupported', score: number, elaps
 /** Find a deterministic best action using the existing Clicker Chess rules. */
 export function findBestAction(game: Game, options: SearchOptions = {}): SearchResult {
   const startedAt = Date.now();
-  const { maxDepth, maxNodes } = validateOptions(options);
+  const { maxDepth, maxNodes, maxTimeMs } = validateOptions(options);
   const perspective = game.turn;
 
   const rootTerminal = terminalScore(game, perspective, 0);
@@ -83,9 +97,10 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
   let completedDepth = 0;
   let nodes = 0;
   let limited = false;
+  let limitReason: SearchResult['limitReason'];
 
   const search = (state: Game, depth: number, alphaIn: number, betaIn: number, ply: number): NodeResult => {
-    if (nodes >= maxNodes) throw new NodeLimitReached();
+    if (nodes >= maxNodes || Date.now() - startedAt >= maxTimeMs) throw new NodeLimitReached();
     nodes += 1;
 
     const terminal = terminalScore(state, perspective, ply);
@@ -107,15 +122,13 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
         // A chance node must combine exact outcome values. Search both branches
         // with full windows; alpha-beta bounds from one branch are not values
         // that can safely be averaged with the other branch.
-        const evaded = applyAction(state, action, () => 0);
-        const hit = applyAction(state, action, () => EVADE_CHANCE);
-        const evadedResult = search(evaded, depth - 1, -Infinity, Infinity, ply + 1);
-        const hitResult = search(hit, depth - 1, -Infinity, Infinity, ply + 1);
+        const outcomes = outcomeRolls(state, action).map(({ probability, roll }) => ({
+          probability,
+          result: search(applyAction(state, action, () => roll), depth - 1, -Infinity, Infinity, ply + 1),
+        }));
         child = {
-          score: EVADE_CHANCE * evadedResult.score + (1 - EVADE_CHANCE) * hitResult.score,
-          // A single PV cannot represent both stochastic continuations. Keep
-          // the more likely hit line as the representative continuation.
-          principalVariation: [action, ...hitResult.principalVariation],
+          score: outcomes.reduce((score, outcome) => score + outcome.probability * outcome.result.score, 0),
+          principalVariation: [action, ...outcomes.reduce((likely, outcome) => outcome.probability > likely.probability ? outcome : likely).result.principalVariation],
         };
       } else {
         const next = applyAction(state, action, () => { throw RANDOMNESS_BOUNDARY_ERROR; });
@@ -142,6 +155,7 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     } catch (error) {
       if (!(error instanceof NodeLimitReached)) throw error;
       limited = true;
+      limitReason = Date.now() - startedAt >= maxTimeMs ? 'time' : 'nodes';
       break;
     }
   }
@@ -154,6 +168,7 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     nodes,
     elapsedMs: Date.now() - startedAt,
     principalVariation: best.principalVariation,
+    ...(limitReason ? { limitReason } : {}),
   };
 }
 

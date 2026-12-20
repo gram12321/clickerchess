@@ -11,6 +11,7 @@ export type Unit = Piece & {
   damage: number;
   ranged: boolean;
   evade: boolean;
+  doubleDamage: boolean;
   moved: boolean;
 };
 export type Setup = Record<Color, Record<UpgradeKey, boolean>>;

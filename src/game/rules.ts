@@ -14,6 +14,7 @@ export const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const satisfi
 export type Promotion = typeof PROMOTIONS[number];
 export const RANGED_DAMAGE = 1;
 export const EVADE_CHANCE = 0.1;
+export const KNIGHT_DOUBLE_DAMAGE_CHANCE = 0.2;
 export const RANGED_RANGE = 2;
 export const REPETITION_DRAW_COUNT = 3;
 export const SLIDING_MAX_DISTANCE = 7;
@@ -39,6 +40,7 @@ export const SETUP_UPGRADES = [
   { key: 'bishopRanged', piece: 'bishop', label: 'Bishop ranged attack', defaultValue: false },
   { key: 'rookRanged', piece: 'rook', label: 'Rook ranged attack', defaultValue: false },
   { key: 'kingEvade', piece: 'king', label: `King ranged evade (${EVADE_CHANCE * 100}%)`, defaultValue: false },
+  { key: 'knightDoubleDamage', piece: 'knight', label: `Knight double damage (${KNIGHT_DOUBLE_DAMAGE_CHANCE * 100}%)`, defaultValue: false },
 ] as const;
 
 export type UpgradeKey = typeof SETUP_UPGRADES[number]['key'];

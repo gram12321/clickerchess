@@ -1,6 +1,7 @@
 import type { SearchResult } from '../ai/search.ts';
 import { applyAction } from '../game/rpg.ts';
 import type { Game } from '../game/types.ts';
+import type { SearchOptions } from '../ai/search.ts';
 
 /** Run one search. The returned cleanup prevents obsolete workers publishing. */
 export function startAiTurn(
@@ -8,6 +9,7 @@ export function startAiTurn(
   createWorker: () => Worker,
   onSuccess: (next: Game) => void,
   onFailure: (status: 'error' | 'unsupported') => void,
+  options: Required<Pick<SearchOptions, 'maxDepth' | 'maxTimeMs'>> = { maxDepth: 3, maxTimeMs: 3000 },
 ): () => void {
   let active = true;
   let worker: Worker | undefined;
@@ -38,7 +40,7 @@ export function startAiTurn(
     };
     worker.onerror = event => { event.preventDefault(); fail('error'); };
     worker.onmessageerror = () => fail('error');
-    worker.postMessage(game);
+      worker.postMessage({ game, ...options });
   } catch {
     fail('error');
   }

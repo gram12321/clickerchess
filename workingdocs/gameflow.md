@@ -4,7 +4,8 @@ The browser app begins with setup for a local two-player game or a game against
 the computer. In computer mode the human plays White and the computer plays
 Black. Each side can
 independently enable Bishop ranged attacks, Rook ranged attacks, and the King's
-10% ranged-evade ability. Choices apply to all matching units for that side,
+10% ranged-evade ability and a Knight 20% double-melee-damage upgrade. Choices
+apply to all matching units for that side,
 including promoted units, and are reset when starting a new setup. The game
 starts in the normal chess position with White to act. There is no separate
 standard-chess mode.
@@ -29,8 +30,10 @@ in setup. They target enemies along their respective movement lines, up to two
 squares away, with either side's units blocking the line. Ranged attacks deal
 1 damage instead of class damage, consume a turn and leave the attacker in place.
 An upgraded King has a passive 10% chance to evade a ranged attack; evasion
-still consumes the attacker's turn. A King defeated by either attack ends the
-game. Check, checkmate and self-check restrictions are not enforced.
+still consumes the attacker's turn. An upgraded Knight has a 20% chance to
+deal double damage in melee. Both effects are resolved as a single random roll
+when the action is applied. A King defeated by either attack ends the game.
+Check, checkmate and self-check restrictions are not enforced.
 
 Castling retains starting-position, unmoved-piece and empty-path requirements,
 without attacked-square restrictions. En passant is available on the immediate
@@ -87,9 +90,12 @@ The optional Engine analysis card searches the current position in a separate
 background worker and ranks up to three actions for the side to act. Each
 choice shows a White-relative estimate and the best continuation found, up to
 three plies. Rankings use the last fully completed depth; the card reports a
-search limit if reached. Ranged attacks against an evade-enabled King are
-scored using both possible outcomes, while the displayed continuation follows
-the more likely hit. Closing analysis or changing positions cancels its search.
+search limit if reached. Probabilistic attacks are scored using all possible
+outcomes and their probabilities, while the displayed continuation follows
+the most likely outcome. Closing analysis or changing positions cancels its search.
+Depth and time limits are adjustable. The optional keep-searching setting lets
+analysis continue beyond its time budget up to the selected depth or worker
+safety cap. Computer search depth and time budget are selected during setup.
 The analysis is informational and does not play moves or change the game.
 
 Move history groups White and Black actions by turn, with the evaluation of the

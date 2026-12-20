@@ -19,7 +19,9 @@ function fixture() {
 test('a limited search commits one legal action and ignores duplicate replies', () => {
   const f = fixture();
   const action = getLegalActions(f.game)[0];
-  assert.equal(f.worker.posted, f.game);
+  assert.equal(f.worker.posted.game, f.game);
+  assert.equal(f.worker.posted.maxDepth, 3);
+  assert.equal(f.worker.posted.maxTimeMs, 3000);
   f.worker.onmessage({ data: { status: 'limited', action } });
   f.worker.onmessage({ data: { status: 'limited', action } });
   assert.equal(f.successes.length, 1);

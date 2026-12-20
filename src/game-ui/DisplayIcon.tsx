@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
 
 export type DisplayIconName =
-  | 'target' | 'damage' | 'hp' | 'range' | 'melee' | 'ranged' | 'evade' | 'move' | 'defeat' | 'promotion' | 'jump'
+  | 'target' | 'damage' | 'critical' | 'hp' | 'range' | 'melee' | 'ranged' | 'evade' | 'move' | 'defeat' | 'promotion' | 'jump'
   | 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn'
   | 'attack' | 'hit' | 'castle' | 'auto' | 'history' | 'inspect' | 'ability' | 'newGame';
 
 const iconNames: Record<DisplayIconName, string> = {
-  target: 'Target', damage: 'Damage', hp: 'HP', range: 'Range', melee: 'Melee',
+  target: 'Target', damage: 'Damage', critical: 'Critical strike', hp: 'HP', range: 'Range', melee: 'Melee',
   ranged: 'Ranged', evade: 'Evasion', move: 'Move', defeat: 'Defeat',
   promotion: 'Promotion', jump: 'Jump',
   king: 'King', queen: 'Queen', rook: 'Rook', bishop: 'Bishop', knight: 'Knight', pawn: 'Pawn',

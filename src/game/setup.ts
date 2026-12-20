@@ -20,6 +20,7 @@ export function makeUnit(type: PieceType, color: Color, id: string, setup: Setup
     hp: stats.maxHp,
     ranged: type === 'queen' || (type === 'bishop' && upgrades.bishopRanged) || (type === 'rook' && upgrades.rookRanged),
     evade: type === 'king' && upgrades.kingEvade,
+    doubleDamage: type === 'knight' && upgrades.knightDoubleDamage,
   };
 }
 

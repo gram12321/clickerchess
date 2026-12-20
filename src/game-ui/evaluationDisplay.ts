@@ -1,4 +1,4 @@
-import type { SearchResult } from '../ai/search.ts';
+﻿import type { SearchResult } from '../ai/search.ts';
 import { WIN_SCORE } from '../ai/evaluate.ts';
 import type { Game } from '../game/types.ts';
 
@@ -13,14 +13,14 @@ export type EvaluationDisplay = {
 function depthDetail(result: SearchResult): string {
   if (result.depth === 0) return 'Static estimate · No completed search';
   return result.status === 'limited'
-    ? `Depth ${result.depth} · Node limit reached`
+    ? `Depth ${result.depth} · ${result.limitReason === 'time' ? 'Time budget reached' : 'Search safety limit reached'}`
     : `Depth ${result.depth}`;
 }
 
 function scoreLabel(whiteScore: number): string {
   const rounded = Math.round(Math.abs(whiteScore) / 10) / 10;
   if (rounded === 0) return '0.0';
-  return `${whiteScore > 0 ? '+' : '−'}${rounded.toFixed(1)}`;
+  return `${whiteScore > 0 ? '+' : '\u2212'}${rounded.toFixed(1)}`;
 }
 
 /** Present search results consistently from White's perspective. */
@@ -41,7 +41,7 @@ export function presentEvaluation(game: Game, result: SearchResult): EvaluationD
     return {
       kind: 'unsupported',
       label: 'Unavailable',
-      detail: 'The search cannot evaluate this position.',
+      detail: 'The search cannot evaluate this position (unsupported search case, such as a random King-evasion outcome).',
     };
   }
   // In a playing position the only terminal result is no legal action, a draw.
@@ -65,3 +65,4 @@ export function presentEvaluation(game: Game, result: SearchResult): EvaluationD
   const whiteShare = Math.max(0.05, Math.min(0.95, 0.5 + Math.atan(whiteScore / 400) / Math.PI));
   return { kind: 'score', label: scoreLabel(whiteScore), detail: depthDetail(result), whiteShare };
 }
+

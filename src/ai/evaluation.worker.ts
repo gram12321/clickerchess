@@ -7,6 +7,10 @@ import type { Game } from '../game/types.ts';
 // position terminates this worker rather than waiting for its search to finish.
 const worker = self as unknown as DedicatedWorkerGlobalScope;
 
-worker.onmessage = (event: MessageEvent<Game>) => {
-  worker.postMessage(findBestAction(event.data, { maxDepth: 3, maxNodes: 20_000 }));
+worker.onmessage = (event: MessageEvent<Game | { game: Game; maxDepth: number; maxTimeMs: number }>) => {
+  const request = event.data;
+  const game = 'game' in request ? request.game : request;
+  const maxDepth = 'game' in request ? request.maxDepth : 3;
+  const maxTimeMs = 'game' in request ? request.maxTimeMs : 3000;
+  worker.postMessage(findBestAction(game, { maxDepth, maxTimeMs, maxNodes: 100_000 }));
 };

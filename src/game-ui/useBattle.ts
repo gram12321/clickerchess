@@ -3,6 +3,7 @@ import { groupTargets, type ActionMode, type Targets } from '../board/targeting'
 import { applyAction, createInitialGame, getLegalActions, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
 import { startAiTurn } from './aiTurn';
+import type { SearchOptions } from '../ai/search.ts';
 
 const offsets: Partial<Record<string, [number, number]>> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1],
@@ -16,7 +17,7 @@ function focusSquare(square: string) {
   document.getElementById(`board-${square}`)?.focus();
 }
 
-export function useBattle(setup: Setup, humanColor?: 'white' | 'black') {
+export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOptions: Required<Pick<SearchOptions, 'maxDepth' | 'maxTimeMs'>> = { maxDepth: 3, maxTimeMs: 3000 }) {
   const [{ game, positions }, setBattle] = useState<{ game: Game; positions: readonly Game[] }>(() => {
     const initial = createInitialGame(setup);
     return { game: initial, positions: [initial] };
@@ -47,8 +48,9 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black') {
         setMode('auto');
       },
       status => setAiFailure({ game, status }),
+      aiOptions,
     );
-  }, [aiTurn, game, aiFailure, aiAttempt]);
+  }, [aiTurn, game, aiFailure, aiAttempt, aiOptions]);
 
   function retryAi() {
     setAiFailure(null);
