@@ -22,10 +22,10 @@ resolved versions in [pnpm-lock.yaml](../pnpm-lock.yaml).
 
 ## Game and scene checks
 
-With Node.js 26.15.0, run `node --test test/ai-checks.mjs test/rpg-checks.mjs test/action-cursor-checks.mjs test/battlefield-checks.mjs`
-from the repository root to check AI search, game rules, shared targeting and
-scene-local model reuse. These checks do not replace browser or WebGL
-interaction testing.
+With Node.js 26.15.0, run `node --test test/ai-checks.mjs evaluation-display-checks.mjs test/rpg-checks.mjs test/action-cursor-checks.mjs test/battlefield-checks.mjs`
+from the repository root to check AI search and evaluation presentation, game
+rules, shared targeting and scene-local model reuse. These checks do not
+replace browser or WebGL interaction testing.
 
 ## Pawn asset workflow
 

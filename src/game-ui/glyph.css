@@ -1,0 +1,8 @@
+.game-glyph { display: inline-flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: .95rem; height: 1rem; color: #d6bd7f; font: 600 .76rem/1 Georgia, serif; text-align: center; vertical-align: middle; }
+.game-glyph-piece { font-size: .79rem; }
+.game-glyph-piece-white { color: #f0dfc0; }
+.game-glyph-piece-black { color: #9da69f; }
+.game-glyph-hp { color: #e08b86; }
+.game-glyph-range, .game-glyph-ranged { color: #8bc4e9; }
+.unit-stats .game-glyph { width: 1.25rem; height: 1.25rem; font-size: .95rem; }
+.display-icon.action-art > svg, .display-icon.unit-art > svg { display: block; width: 100%; height: 100%; }

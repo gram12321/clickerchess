@@ -4,7 +4,10 @@ import { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, type Game, type Setup, type Un
 import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { AccessibleBoard } from './AccessibleBoard';
 import { BattleLogs } from './BattleLogs';
+import { Glyph } from './Glyph';
+import { EvaluationRail } from './EvaluationCard';
 import { useBattle } from './useBattle';
+import { usePositionEvaluations } from './usePositionEvaluation';
 
 function statusText(game: Game): string {
   if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — the opposing King was defeated`;
@@ -15,22 +18,27 @@ function statusText(game: Game): string {
 function UnitDetails({ unit }: { unit: Unit }) {
   return <>
     <div className="unit-identity"><UnitArt {...unit} /><div><strong>{unit.color} {unit.type}</strong><div>{unit.class}</div></div></div>
-    <div className="unit-stats">
-      <span><ActionArt name="hp" /> HP {unit.hp}/{unit.maxHp}</span>
-      <span><ActionArt name="damage" /> Melee damage {unit.damage}</span>
-      {unit.ranged && <span><ActionArt name="ranged" /> Ranged damage {RANGED_DAMAGE}</span>}
-      {unit.evade && <span><ActionArt name="evade" /> Ranged evade {EVADE_CHANCE * 100}%</span>}
-      {unit.type === 'knight' && <span><ActionArt name="jump" /> Jump</span>}
+    <div className="unit-stats" aria-label={`${unit.color} ${unit.type} stats`}>
+      <span aria-label={`Health ${unit.hp} of ${unit.maxHp}`}><Glyph name="hp" /><span className="visually-hidden">Health </span>{unit.hp}/{unit.maxHp}</span>
+      <span aria-label={`Melee damage ${unit.damage}`}><Glyph name="melee" /><span className="visually-hidden">Melee damage </span>{unit.damage}</span>
+      {unit.ranged && <>
+        <span aria-label={`Ranged damage ${RANGED_DAMAGE}`}><Glyph name="ranged" /><span className="visually-hidden">Ranged damage </span>{RANGED_DAMAGE}</span>
+        <span aria-label="Range 2 squares"><Glyph name="range" /><span className="visually-hidden">Range </span>2</span>
+      </>}
+      {unit.evade && <span aria-label={`Ranged evasion ${EVADE_CHANCE * 100}%`}><Glyph name="evade" /><span className="visually-hidden">Ranged evasion </span>{EVADE_CHANCE * 100}%</span>}
+      {unit.type === 'knight' && <span aria-label="Can jump over units"><Glyph name="jump" /><span className="visually-hidden">Can jump over units</span></span>}
     </div>
   </>;
 }
 
 export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: () => void }) {
   const {
-    game, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
+    game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
     selectSquare, handleSquareKeyDown, cancelPromotion,
   } = useBattle(setup);
+  const evaluations = usePositionEvaluations(positions);
+  const evaluation = evaluations[positions.length - 1];
   return <main className="app battle-app">
     <header className="page-header">
       <p className="eyebrow">ClickerChess</p>
@@ -43,6 +51,7 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
           game={game} selected={selected} targets={targets} targetsFor={targetsFor}
           interactionEnabled={!pending.length && game.status === 'playing'}
           onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
+          evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
         />
       {!!pending.length && <section className="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
         <p className="promotion-kicker"><ActionArt name="promotion" /> ASCENSION</p><h2 id="promotion-title">Choose your champion</h2><p>Your pawn has reached the far rank.</p>
@@ -57,6 +66,9 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
       </section>}
       </div>
       <aside className="battle-sidebar" aria-label="Battle information">
+        <div className="battle-card evaluation-history-card">
+          <BattleLogs history={game.history} positions={positions} evaluations={evaluations} />
+        </div>
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>
@@ -83,7 +95,6 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
             {selectedUnit ? <UnitDetails unit={selectedUnit} /> : 'Select a unit to inspect its health and abilities.'}
           </div>
         </section>
-        <BattleLogs history={game.history} />
       </aside>
     </div>
     <AccessibleBoard

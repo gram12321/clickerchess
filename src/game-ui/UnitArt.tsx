@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { Piece } from '../game/pieceTypes';
+import { DisplayIcon } from './DisplayIcon';
 
 /** Heraldic portraits. The adjacent unit name supplies the accessible label. */
 export function UnitArt({ type, color }: Piece) {
@@ -62,7 +63,8 @@ export function UnitArt({ type, color }: Piece) {
     }
   }
 
-  return <svg className="unit-art" viewBox="0 0 100 100" aria-hidden="true">
+  return <DisplayIcon name={type} className="unit-art">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
     <defs>
       <linearGradient id={`${id}-gold`} x2="35%" y2="100%">
         <stop stopColor="#985421" /><stop offset=".27" stopColor={shine} />
@@ -82,5 +84,6 @@ export function UnitArt({ type, color }: Piece) {
     <circle cx="50" cy="50" r="44" fill={silk} stroke={ink} strokeWidth="2" />
     <circle cx="50" cy="50" r="39" fill={blue ? '#101e36' : '#351414'} stroke={gold} strokeWidth="2" />
     <g stroke={ink} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round">{portrait()}</g>
-  </svg>;
+    </svg>
+  </DisplayIcon>;
 }

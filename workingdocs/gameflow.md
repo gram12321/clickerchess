@@ -53,14 +53,38 @@ follow the units, showing exact HP on selection or hover and for wounded units
 when space permits. Meters can hide when they overlap at shallow angles.
 
 Separate cards beside the battlefield provide controls, inspected-unit details,
-an action history and a combat log with damage and evasion results. Units turn
-and march or jump. Melee attackers close and strike; ranged attacks launch a
-bolt. At impact, the battlefield shows damage or evasion, updates health and
-plays recoil or a dodge. Defeated units fall before a victorious melee attacker
+and a combined position-evaluation and move-history panel. Units turn and march
+or jump. Melee attackers close and strike; ranged attacks launch a bolt. At
+impact, the battlefield shows damage or evasion, updates health and plays
+recoil or a dodge. Defeated units fall before a victorious melee attacker
 advances. Reduced motion skips the choreography and shows the result directly.
-The 2D board offers click selection and keyboard navigation with arrow
-keys, Enter and Space; it displays unit HP and shares the same state and actions.
-It remains available when 3D cannot initialize.
+The 2D board offers click selection and keyboard navigation with arrow keys,
+Enter and Space; it displays unit HP and shares the same state and actions. It
+remains available when 3D cannot initialize.
+
+In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
+zooms it. Mouse gestures are the camera controls; there are no separate camera
+buttons.
+
+The evaluation panel analyzes the current game in a background worker; a
+vertical rail beside the 3D battlefield visualizes the same current-position
+evaluation. The bounded Alpha-Beta search uses a White-relative heuristic:
+positive scores favor White and negative scores favor Black. See
+[centipawn](CONTEXT.md) for the score units. The rail is not a win probability,
+and this RPG-specific estimate is not a Stockfish evaluation. The panel reports
+search depth and, when applicable, that the node limit was reached or no search
+depth completed. A winning line is a search prediction, not a finished game;
+once the current result is ready, completed games show their actual outcome.
+
+Move history groups White and Black actions by turn, with the evaluation of the
+position after each action. Expand an action's Details to see its recorded
+movement, damage, evasion or promotion as applicable. Current-position analysis
+is prioritized; earlier pending positions are evaluated in the background when
+play continues faster than the worker can finish. Each position can show an
+analyzing or unavailable state. During an ongoing game, positions with a live
+evade-enabled unit are unsupported because the search does not model random
+evasion. The history is informational: selecting an earlier position and replay
+are not implemented, and analysis does not make moves or supply an AI opponent.
 
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
 zooms it. Camera buttons provide rotation, tilt, zoom and reset by keyboard or

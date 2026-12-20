@@ -14,7 +14,7 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 | Browser persistence API | Local-only persistence is intended | Not selected |
 | Hosting and deployment | Not established | Open |
 | Battlefield visual direction and production assets | Character-based 3D battlefield is prototyped; pawn guards are more detailed than the other procedural roles | Open |
-| Accessibility and interaction details | 3D pointer interactions coexist with an expandable semantic 2D board and camera buttons | Further design and testing open |
+| Accessibility and interaction details | 3D pointer interactions coexist with an expandable semantic 2D board; camera rotation and zoom use mouse gestures | Further design and testing open |
 
 Do not promote a candidate to an approved choice without an explicit decision.
 
