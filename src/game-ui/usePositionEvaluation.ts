@@ -8,15 +8,24 @@ export type PositionEvaluation =
   | { status: 'error' };
 
 type CompletedEvaluation = Exclude<PositionEvaluation, { status: 'pending' }>;
-type FinishedSearch = { game: Game; evaluation: CompletedEvaluation };
-
 const pending: PositionEvaluation = { status: 'pending' };
 
-/** Evaluate committed game states without blocking rendering or reusing stale results. */
-export function usePositionEvaluation(game: Game): PositionEvaluation {
-  const [finished, setFinished] = useState<FinishedSearch>();
+/** Evaluate current and earlier positions without blocking the render thread. */
+export function usePositionEvaluations(positions: readonly Game[]): PositionEvaluation[] {
+  const [finished, setFinished] = useState<ReadonlyMap<Game, CompletedEvaluation>>(() => new Map());
+
+  // Search the current position first, then backfill any positions interrupted
+  // by a faster action. Game identity pairs each result with its exact state.
+  let next: Game | undefined;
+  for (let index = positions.length - 1; index >= 0; index -= 1) {
+    if (!finished.has(positions[index])) {
+      next = positions[index];
+      break;
+    }
+  }
 
   useEffect(() => {
+    if (!next) return;
     let active = true;
     let worker: Worker | undefined;
 
@@ -24,7 +33,7 @@ export function usePositionEvaluation(game: Game): PositionEvaluation {
       if (!active) return;
       active = false;
       worker?.terminate();
-      setFinished({ game, evaluation });
+      setFinished(previous => new Map(previous).set(next, evaluation));
     };
 
     try {
@@ -35,18 +44,18 @@ export function usePositionEvaluation(game: Game): PositionEvaluation {
         finish({ status: 'error' });
       };
       worker.onmessageerror = () => finish({ status: 'error' });
-      worker.postMessage(game);
+      worker.postMessage(next);
     } catch {
       finish({ status: 'error' });
     }
 
+    // A newer position preempts this search. It remains pending for backfill;
+    // an obsolete worker cannot publish after cleanup or Strict Mode unmount.
     return () => {
       active = false;
       worker?.terminate();
     };
-  }, [game]);
+  }, [next]);
 
-  // The new render can precede effect cleanup, so key the displayed result to
-  // the exact state it evaluated instead of temporarily showing the old score.
-  return finished?.game === game ? finished.evaluation : pending;
+  return positions.map(position => finished.get(position) ?? pending);
 }

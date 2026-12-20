@@ -1,4 +1,6 @@
 ﻿.battlefield-stage { position: relative; width: 100%; aspect-ratio: 1.28; overflow: hidden; border: 1px solid #aa956b; border-radius: 6px; background: #18202a; box-shadow: 0 20px 50px #0008; }
+.battlefield-visual { display: grid; grid-template-columns: minmax(0, 1fr); }
+.battlefield-visual.has-evaluation { grid-template-columns: clamp(28px, 2.5vw, 36px) minmax(0, 1fr); gap: .3rem; }
 .battlefield-canvas { width: 100%; height: 100%; }
 .battlefield-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
 .battlefield-fallback { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; }

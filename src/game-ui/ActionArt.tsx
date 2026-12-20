@@ -109,11 +109,15 @@ const artwork = {
   </>,
 };
 
+import { DisplayIcon } from './DisplayIcon';
+
 export type ActionName = keyof typeof artwork;
 
 export function ActionArt({ name }: { name: ActionName }) {
-  return <svg className="action-art" aria-hidden="true" viewBox="0 0 32 32" width="1em" height="1em"
+  return <DisplayIcon name={name} className="action-art">
+    <svg aria-hidden="true" viewBox="0 0 32 32" width="1em" height="1em"
     fill="none" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
     {artwork[name]}
-  </svg>;
+    </svg>
+  </DisplayIcon>;
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { groupTargets, type ActionMode, type Targets } from '../board/targeting';
-import { applyAction, createInitialGame, getLegalActions, type Action, type Setup } from '../game/rpg';
+import { applyAction, createInitialGame, getLegalActions, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
 
 const offsets: Partial<Record<string, [number, number]>> = {
@@ -16,7 +16,10 @@ function focusSquare(square: string) {
 }
 
 export function useBattle(setup: Setup) {
-  const [game, setGame] = useState(() => createInitialGame(setup));
+  const [{ game, positions }, setBattle] = useState<{ game: Game; positions: readonly Game[] }>(() => {
+    const initial = createInitialGame(setup);
+    return { game: initial, positions: [initial] };
+  });
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setMode] = useState<ActionMode>('auto');
   const [pending, setPending] = useState<readonly Action[]>([]);
@@ -42,7 +45,11 @@ export function useBattle(setup: Setup) {
     if (next === game) return;
     const shouldFocusBoard = returnToBoard.current || boardHasFocus();
     returnToBoard.current = false;
-    setGame(next);
+    // Keep every actually committed position with its action. The transition is
+    // calculated once above because a ranged attack can have a random outcome.
+    setBattle(current => current.game === game
+      ? { game: next, positions: [...current.positions, next] }
+      : current);
     setSelected(null);
     setPending([]);
     setMode('auto');
@@ -91,7 +98,7 @@ export function useBattle(setup: Setup) {
   }
 
   return {
-    game, selected, selectedUnit, mode, setMode, targets, targetsFor,
+    game, positions, selected, selectedUnit, mode, setMode, targets, targetsFor,
     startDrag: setSelected, drop, selectSquare,
     pending, promotionRef, finishAction, cancelPromotion,
     focusedSquare, setFocusedSquare, handleSquareKeyDown,
