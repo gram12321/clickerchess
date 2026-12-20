@@ -69,15 +69,14 @@ test('depth-two search avoids an immediate king defeat when a safe action exists
   }
 });
 
-test('search reports an evade-enabled position as unsupported', () => {
+test('search supports positions with evade-enabled units when no random attack is being considered', () => {
   const state = position({
     e1: unit('e1'),
     e8: unit('e8', { evade: true }),
   });
   const result = findBestAction(state);
-  assert.equal(result.status, 'unsupported');
-  assert.equal(result.reason, 'random-evasion');
-  assert.equal(result.action, undefined);
+  assert.notEqual(result.status, 'unsupported');
+  assert.ok(result.action);
 });
 
 test('terminal and actionless roots return no action with the existing outcome score', () => {

@@ -11,6 +11,7 @@ below to find the canonical page for each topic.
 | [design.md](design.md) | Open product decisions |
 | [CONTEXT.md](CONTEXT.md) | Canonical shared terminology |
 | [gameflow.md](gameflow.md) | Verified player-facing and runtime behavior |
+| [ai-probability-search.md](ai-probability-search.md) | AI probability-search approach and criteria for reconsidering it |
 | [VariableRelationshipMap.md](VariableRelationshipMap.md) | State/data relationships and dependencies |
 | [testing-and-tools.md](testing-and-tools.md) | Verified test, build, and development tooling details |
 | [known-issues.md](known-issues.md) | Confirmed defects and explicit areas not yet assessed |

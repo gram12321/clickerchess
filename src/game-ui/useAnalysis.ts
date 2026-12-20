@@ -1,0 +1,16 @@
+﻿import { useEffect, useState } from 'react';
+import type { Game } from '../game/types.ts';
+import { startAnalysis, type CompletedAnalysis } from './analysisWorker.ts';
+
+export function useAnalysis(game: Game, enabled: boolean): CompletedAnalysis | { status: 'pending' } {
+  const [finished, setFinished] = useState<{ game: Game; value: CompletedAnalysis } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    return startAnalysis(
+      game,
+      () => new Worker(new URL('../ai/analysis.worker.ts', import.meta.url), { type: 'module' }),
+      value => setFinished({ game, value }),
+    );
+  }, [game, enabled]);
+  return enabled && finished?.game === game ? finished.value : { status: 'pending' };
+}

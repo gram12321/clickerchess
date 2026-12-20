@@ -25,8 +25,8 @@ function scoreLabel(whiteScore: number): string {
 
 /** Present search results consistently from White's perspective. */
 export function presentEvaluation(game: Game, result: SearchResult): EvaluationDisplay {
-  // The actual outcome is authoritative, even if an evade-enabled survivor
-  // causes the deterministic search to report the position unsupported.
+  // The actual outcome is authoritative, even when search models evade as a
+  // probability-weighted estimate.
   if (game.status === 'won') {
     if (!game.winner) return { kind: 'terminal', label: 'Game over', detail: 'Game over' };
     return {
@@ -41,7 +41,7 @@ export function presentEvaluation(game: Game, result: SearchResult): EvaluationD
     return {
       kind: 'unsupported',
       label: 'Unavailable',
-      detail: 'King evasion is enabled; this deterministic engine cannot evaluate it.',
+      detail: 'The search cannot evaluate this position.',
     };
   }
   // In a playing position the only terminal result is no legal action, a draw.

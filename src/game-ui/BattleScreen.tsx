@@ -6,6 +6,7 @@ import { AccessibleBoard } from './AccessibleBoard';
 import { BattleLogs } from './BattleLogs';
 import { Glyph } from './Glyph';
 import { EvaluationRail } from './EvaluationCard';
+import { AnalysisPanel } from './AnalysisPanel';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
 import type { HumanColor } from './SetupScreen';
@@ -47,7 +48,7 @@ export function BattleScreen({ setup, versusAI, humanColor, onNewGame }: { setup
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
       {versusAI && <div role="status" aria-live="polite">
         {aiStatus === 'thinking' && `Computer (${humanColor === 'white' ? 'Black' : 'White'}) is thinking…`}
-        {aiStatus === 'unsupported' && 'The computer cannot play positions with King evasion enabled. Start a new game without it.'}
+        {aiStatus === 'unsupported' && 'The computer cannot evaluate this position. Start a new game or try again.'}
         {aiStatus === 'error' && <>The computer could not choose an action. <button type="button" onClick={retryAi}>Try again</button></>}
       </div>}
     </header>
@@ -75,6 +76,7 @@ export function BattleScreen({ setup, versusAI, humanColor, onNewGame }: { setup
         <div className="battle-card evaluation-history-card">
           <BattleLogs history={game.history} positions={positions} evaluations={evaluations} />
         </div>
+        <AnalysisPanel game={game} />
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>

@@ -14,10 +14,6 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
   const [setup, setSetup] = useState<Setup>(defaultSetup);
   const [mode, setMode] = useState<GameMode>('two-player');
   const [humanColor, setHumanColor] = useState<HumanColor>('white');
-  const aiSetup: Setup = {
-    white: { ...setup.white, kingEvade: false },
-    black: { ...setup.black, kingEvade: false },
-  };
   function updateUpgrade(color: Color, key: UpgradeKey, checked: boolean) {
     setSetup(previous => ({ ...previous, [color]: { ...previous[color], [key]: checked } }));
   }
@@ -36,14 +32,13 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
         <label><input type="radio" name="human-color" checked={humanColor === 'black'} onChange={() => setHumanColor('black')} /> Black</label>
       </fieldset>}
       <p className="instructions">Choose upgrades for each side. Upgrades apply to every matching unit. The Queen already has a ranged attack.</p>
-      {mode === 'computer' && <p className="instructions" id="ai-evade-note">King ranged evade is unavailable for both sides against the computer because the AI cannot yet search random evasion.</p>}
       <div className="setup-sides">{colors.map(color => <fieldset key={color}>
         <legend>{color === 'white' ? 'White' : 'Black'} upgrades</legend>
         {SETUP_UPGRADES.map(({ key, piece, label }) => <label key={key}>
-          <input type="checkbox" checked={mode === 'computer' && key === 'kingEvade' ? false : setup[color][key]} disabled={mode === 'computer' && key === 'kingEvade'} aria-describedby={mode === 'computer' && key === 'kingEvade' ? 'ai-evade-note' : undefined} onChange={event => updateUpgrade(color, key, event.target.checked)} /> <UnitArt type={piece} color={color} /><span>{label}</span><ActionArt name={upgradeIcons[key]} />
+          <input type="checkbox" checked={setup[color][key]} onChange={event => updateUpgrade(color, key, event.target.checked)} /> <UnitArt type={piece} color={color} /><span>{label}</span><ActionArt name={upgradeIcons[key]} />
         </label>)}
       </fieldset>)}</div>
-      <button className="action-button start-button" type="button" onClick={() => onStart(mode === 'computer' ? aiSetup : setup, mode, humanColor)}><ActionArt name="attack" />Start game</button>
+      <button className="action-button start-button" type="button" onClick={() => onStart(setup, mode, humanColor)}><ActionArt name="attack" />Start game</button>
     </section>
   </main>;
 }

@@ -9,10 +9,10 @@ including promoted units, and are reset when starting a new setup. The game
 starts in the normal chess position with White to act. There is no separate
 standard-chess mode.
 
-In computer mode King evasion is unavailable for both sides because the
-deterministic search cannot model it. The computer searches on its turn in a
-background worker; the player cannot act until the reply is applied. Search
-failures offer a retry, and unsupported positions require a new game.
+The computer searches on its turn in a background worker; the player cannot
+act until the reply is applied. Search models a ranged attack against an
+evade-enabled King as two outcomes: 90% hit and 10% evade, with the resulting
+position scores combined by probability. Search failures offer a retry.
 
 Each side has Pawn units (1 HP, 1 melee damage), Officers (3 HP, 2 melee damage)
 and Royalty (5 HP, 3 melee damage). Knights, Bishops and Rooks are Officers;
@@ -83,14 +83,24 @@ search depth and, when applicable, that the node limit was reached or no search
 depth completed. A winning line is a search prediction, not a finished game;
 once the current result is ready, completed games show their actual outcome.
 
+The optional Engine analysis card searches the current position in a separate
+background worker and ranks up to three actions for the side to act. Each
+choice shows a White-relative estimate and the best continuation found, up to
+three plies. Rankings use the last fully completed depth; the card reports a
+search limit if reached. Ranged attacks against an evade-enabled King are
+scored using both possible outcomes, while the displayed continuation follows
+the more likely hit. Closing analysis or changing positions cancels its search.
+The analysis is informational and does not play moves or change the game.
+
 Move history groups White and Black actions by turn, with the evaluation of the
 position after each action. Expand an action's Details to see its recorded
 movement, damage, evasion or promotion as applicable. Current-position analysis
 is prioritized; earlier pending positions are evaluated in the background when
 play continues faster than the worker can finish. Each position can show an
 analyzing or unavailable state. During an ongoing game, positions with a live
-evade-enabled unit are unsupported because the search does not model random
-evasion. The history is informational: selecting an earlier position and replay
+evade-enabled unit are evaluated; ranged attacks against them use the
+probability-weighted hit and evade outcomes. The history is informational:
+selecting an earlier position and replay
 are not implemented. In computer mode a separate search chooses the AI action.
 
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board

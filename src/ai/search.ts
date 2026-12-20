@@ -1,6 +1,7 @@
-import type { Action, Color, Game, Unit } from '../game/types.ts';
+import type { Action, Color, Game } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { applyAction } from '../game/rpg.ts';
+import { EVADE_CHANCE } from '../game/rules.ts';
 import { evaluatePosition, WIN_SCORE } from './evaluate.ts';
 
 const DEFAULT_MAX_DEPTH = 3;
@@ -41,8 +42,8 @@ function orderedActions(game: Game): Action[] {
   });
 }
 
-function isRandomPosition(game: Game): boolean {
-  return Object.values(game.board).some((unit): unit is Unit => unit !== undefined && unit.evade);
+function hasRandomOutcome(game: Game, action: Action): boolean {
+  return action.kind === 'ranged' && !!game.board[action.to]?.evade;
 }
 
 function terminalScore(game: Game, perspective: Color, ply: number): number | undefined {
@@ -70,10 +71,6 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
   const startedAt = Date.now();
   const { maxDepth, maxNodes } = validateOptions(options);
   const perspective = game.turn;
-
-  if (isRandomPosition(game)) {
-    return noSearchResult('unsupported', 0, Date.now() - startedAt, 'random-evasion');
-  }
 
   const rootTerminal = terminalScore(game, perspective, 0);
   if (rootTerminal !== undefined) return noSearchResult('terminal', rootTerminal, Date.now() - startedAt);
@@ -105,12 +102,30 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     let bestLine: Action[] = [];
 
     for (const action of actions) {
-      const next = applyAction(state, action, () => { throw RANDOMNESS_BOUNDARY_ERROR; });
-      const child = search(next, depth - 1, alpha, beta, ply + 1);
+      let child: NodeResult;
+      if (hasRandomOutcome(state, action)) {
+        // A chance node must combine exact outcome values. Search both branches
+        // with full windows; alpha-beta bounds from one branch are not values
+        // that can safely be averaged with the other branch.
+        const evaded = applyAction(state, action, () => 0);
+        const hit = applyAction(state, action, () => EVADE_CHANCE);
+        const evadedResult = search(evaded, depth - 1, -Infinity, Infinity, ply + 1);
+        const hitResult = search(hit, depth - 1, -Infinity, Infinity, ply + 1);
+        child = {
+          score: EVADE_CHANCE * evadedResult.score + (1 - EVADE_CHANCE) * hitResult.score,
+          // A single PV cannot represent both stochastic continuations. Keep
+          // the more likely hit line as the representative continuation.
+          principalVariation: [action, ...hitResult.principalVariation],
+        };
+      } else {
+        const next = applyAction(state, action, () => { throw RANDOMNESS_BOUNDARY_ERROR; });
+        child = search(next, depth - 1, alpha, beta, ply + 1);
+        child.principalVariation.unshift(action);
+      }
       const improves = maximizing ? child.score > bestScore : child.score < bestScore;
       if (improves) {
         bestScore = child.score;
-        bestLine = [action, ...child.principalVariation];
+        bestLine = child.principalVariation;
       }
       if (maximizing) alpha = Math.max(alpha, bestScore);
       else beta = Math.min(beta, bestScore);
