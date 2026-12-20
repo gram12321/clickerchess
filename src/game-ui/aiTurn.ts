@@ -1,0 +1,46 @@
+import type { SearchResult } from '../ai/search.ts';
+import { applyAction } from '../game/rpg.ts';
+import type { Game } from '../game/types.ts';
+
+/** Run one search. The returned cleanup prevents obsolete workers publishing. */
+export function startAiTurn(
+  game: Game,
+  createWorker: () => Worker,
+  onSuccess: (next: Game) => void,
+  onFailure: (status: 'error' | 'unsupported') => void,
+): () => void {
+  let active = true;
+  let worker: Worker | undefined;
+  const stop = () => {
+    if (!active) return false;
+    active = false;
+    worker?.terminate();
+    return true;
+  };
+  const fail = (status: 'error' | 'unsupported') => {
+    if (stop()) onFailure(status);
+  };
+  try {
+    worker = createWorker();
+    worker.onmessage = (event: MessageEvent<SearchResult>) => {
+      if (!active) return;
+      let next: Game;
+      try {
+        const result = event.data;
+        if (result?.status === 'unsupported') return fail('unsupported');
+        if (!result?.action || (result.status !== 'searched' && result.status !== 'limited')) return fail('error');
+        next = applyAction(game, result.action);
+        if (next === game) return fail('error');
+      } catch {
+        return fail('error');
+      }
+      if (stop()) onSuccess(next);
+    };
+    worker.onerror = event => { event.preventDefault(); fail('error'); };
+    worker.onmessageerror = () => fail('error');
+    worker.postMessage(game);
+  } catch {
+    fail('error');
+  }
+  return () => { stop(); };
+}

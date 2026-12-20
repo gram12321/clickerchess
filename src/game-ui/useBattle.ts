@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { groupTargets, type ActionMode, type Targets } from '../board/targeting';
 import { applyAction, createInitialGame, getLegalActions, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
+import { startAiTurn } from './aiTurn';
 
 const offsets: Partial<Record<string, [number, number]>> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1],
@@ -15,7 +16,7 @@ function focusSquare(square: string) {
   document.getElementById(`board-${square}`)?.focus();
 }
 
-export function useBattle(setup: Setup) {
+export function useBattle(setup: Setup, humanColor?: 'white' | 'black') {
   const [{ game, positions }, setBattle] = useState<{ game: Game; positions: readonly Game[] }>(() => {
     const initial = createInitialGame(setup);
     return { game: initial, positions: [initial] };
@@ -26,21 +27,50 @@ export function useBattle(setup: Setup) {
   const [focusedSquare, setFocusedSquare] = useState('a8');
   const promotionRef = useRef<HTMLButtonElement>(null);
   const returnToBoard = useRef(false);
+  const [aiFailure, setAiFailure] = useState<{ game: Game; status: 'error' | 'unsupported' } | null>(null);
+  const [aiAttempt, setAiAttempt] = useState(0);
+  const aiTurn = humanColor !== undefined && game.status === 'playing' && game.turn !== humanColor;
+  const humanTurn = game.status === 'playing' && (humanColor === undefined || game.turn === humanColor);
+  const aiStatus = !aiTurn ? 'idle' : aiFailure?.game === game ? aiFailure.status : 'thinking';
+
+  useEffect(() => {
+    if (!aiTurn || aiFailure?.game === game) return;
+    return startAiTurn(
+      game,
+      () => new Worker(new URL('../ai/evaluation.worker.ts', import.meta.url), { type: 'module' }),
+      next => {
+        setBattle(current => current.game === game
+          ? { game: next, positions: [...current.positions, next] }
+          : current);
+        setSelected(null);
+        setPending([]);
+        setMode('auto');
+      },
+      status => setAiFailure({ game, status }),
+    );
+  }, [aiTurn, game, aiFailure, aiAttempt]);
+
+  function retryAi() {
+    setAiFailure(null);
+    setAiAttempt(value => value + 1);
+  }
 
   useEffect(() => {
     if (pending.length) promotionRef.current?.focus();
   }, [pending]);
 
   const selectedUnit = selected ? game.board[selected] : undefined;
-  const actions = useMemo(() => selected ? getLegalActions(game, selected) : [], [game, selected]);
+  const actions = useMemo(() => humanTurn && selected ? getLegalActions(game, selected) : [], [game, selected, humanTurn]);
   const targets = useMemo(() => groupTargets(actions, mode), [actions, mode]);
 
   // A fast drag can finish before React commits the new selection.
   function targetsFor(from: string): Targets {
+    if (!humanTurn) return groupTargets([], mode);
     return from === selected ? targets : groupTargets(getLegalActions(game, from), mode);
   }
 
   function finishAction(action: Action) {
+    if (!humanTurn) return;
     const next = applyAction(game, action);
     if (next === game) return;
     const shouldFocusBoard = returnToBoard.current || boardHasFocus();
@@ -58,6 +88,7 @@ export function useBattle(setup: Setup) {
   }
 
   function attemptAction(from: string, to: string): boolean {
+    if (!humanTurn) return false;
     const choices = targetsFor(from).get(to);
     if (!choices?.length) return false;
     if (choices.some(action => action.promotion)) {
@@ -74,7 +105,7 @@ export function useBattle(setup: Setup) {
   }
 
   function selectSquare(square: string) {
-    if (pending.length || game.status !== 'playing') return;
+    if (pending.length || !humanTurn) return;
     // Highlighted attacks take precedence; other occupied squares inspect either side.
     if (selected && attemptAction(selected, square)) return;
     setSelected(game.board[square] && square !== selected ? square : null);
@@ -99,7 +130,8 @@ export function useBattle(setup: Setup) {
 
   return {
     game, positions, selected, selectedUnit, mode, setMode, targets, targetsFor,
-    startDrag: setSelected, drop, selectSquare,
+    humanTurn, aiStatus, retryAi,
+    startDrag: (square: string) => { if (humanTurn) setSelected(square); }, drop, selectSquare,
     pending, promotionRef, finishAction, cancelPromotion,
     focusedSquare, setFocusedSquare, handleSquareKeyDown,
   };

@@ -7,8 +7,17 @@ import { SETUP_UPGRADES, type UpgradeKey } from '../game/rules';
 
 const upgradeIcons = { bishopRanged: 'ranged', rookRanged: 'ranged', kingEvade: 'evade' } as const;
 
-export function SetupScreen({ onStart }: { onStart: (setup: Setup) => void }) {
+export type GameMode = 'two-player' | 'computer';
+export type HumanColor = 'white' | 'black';
+
+export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMode, humanColor: HumanColor) => void }) {
   const [setup, setSetup] = useState<Setup>(defaultSetup);
+  const [mode, setMode] = useState<GameMode>('two-player');
+  const [humanColor, setHumanColor] = useState<HumanColor>('white');
+  const aiSetup: Setup = {
+    white: { ...setup.white, kingEvade: false },
+    black: { ...setup.black, kingEvade: false },
+  };
   function updateUpgrade(color: Color, key: UpgradeKey, checked: boolean) {
     setSetup(previous => ({ ...previous, [color]: { ...previous[color], [key]: checked } }));
   }
@@ -16,14 +25,25 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup) => void }) {
     <header className="page-header"><p className="eyebrow">ClickerChess</p><h1>Chess battlefield</h1><p className="subtitle" aria-live="polite">Choose upgrades before the battle</p></header>
     <section className="game-panel setup-panel" aria-labelledby="setup-heading">
       <h2 id="setup-heading"><ActionArt name="ability" /> Battle setup</h2>
-      <p className="instructions">Choose upgrades for each side. All upgrades are available, and apply to every matching unit. The Queen already has a ranged attack.</p>
+      <fieldset className="setup-mode">
+        <legend>Opponent</legend>
+        <label><input type="radio" name="game-mode" checked={mode === 'two-player'} onChange={() => setMode('two-player')} /> Two players</label>
+        <label><input type="radio" name="game-mode" checked={mode === 'computer'} onChange={() => setMode('computer')} /> Play against computer</label>
+      </fieldset>
+      {mode === 'computer' && <fieldset className="setup-mode">
+        <legend>Your side</legend>
+        <label><input type="radio" name="human-color" checked={humanColor === 'white'} onChange={() => setHumanColor('white')} /> White</label>
+        <label><input type="radio" name="human-color" checked={humanColor === 'black'} onChange={() => setHumanColor('black')} /> Black</label>
+      </fieldset>}
+      <p className="instructions">Choose upgrades for each side. Upgrades apply to every matching unit. The Queen already has a ranged attack.</p>
+      {mode === 'computer' && <p className="instructions" id="ai-evade-note">King ranged evade is unavailable for both sides against the computer because the AI cannot yet search random evasion.</p>}
       <div className="setup-sides">{colors.map(color => <fieldset key={color}>
         <legend>{color === 'white' ? 'White' : 'Black'} upgrades</legend>
         {SETUP_UPGRADES.map(({ key, piece, label }) => <label key={key}>
-          <input type="checkbox" checked={setup[color][key]} onChange={event => updateUpgrade(color, key, event.target.checked)} /> <UnitArt type={piece} color={color} /><span>{label}</span><ActionArt name={upgradeIcons[key]} />
+          <input type="checkbox" checked={mode === 'computer' && key === 'kingEvade' ? false : setup[color][key]} disabled={mode === 'computer' && key === 'kingEvade'} aria-describedby={mode === 'computer' && key === 'kingEvade' ? 'ai-evade-note' : undefined} onChange={event => updateUpgrade(color, key, event.target.checked)} /> <UnitArt type={piece} color={color} /><span>{label}</span><ActionArt name={upgradeIcons[key]} />
         </label>)}
       </fieldset>)}</div>
-      <button className="action-button start-button" type="button" onClick={() => onStart(setup)}><ActionArt name="attack" />Start game</button>
+      <button className="action-button start-button" type="button" onClick={() => onStart(mode === 'computer' ? aiSetup : setup, mode, humanColor)}><ActionArt name="attack" />Start game</button>
     </section>
   </main>;
 }

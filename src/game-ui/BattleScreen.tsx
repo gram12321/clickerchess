@@ -8,6 +8,7 @@ import { Glyph } from './Glyph';
 import { EvaluationRail } from './EvaluationCard';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
+import type { HumanColor } from './SetupScreen';
 
 function statusText(game: Game): string {
   if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — the opposing King was defeated`;
@@ -31,12 +32,12 @@ function UnitDetails({ unit }: { unit: Unit }) {
   </>;
 }
 
-export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: () => void }) {
+export function BattleScreen({ setup, versusAI, humanColor, onNewGame }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; onNewGame: () => void }) {
   const {
     game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
-    selectSquare, handleSquareKeyDown, cancelPromotion,
-  } = useBattle(setup);
+    selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi,
+  } = useBattle(setup, versusAI ? humanColor : undefined);
   const evaluations = usePositionEvaluations(positions);
   const evaluation = evaluations[positions.length - 1];
   return <main className="app battle-app">
@@ -44,12 +45,17 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
       <p className="eyebrow">ClickerChess</p>
       <h1>Chess battlefield</h1>
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
+      {versusAI && <div role="status" aria-live="polite">
+        {aiStatus === 'thinking' && `Computer (${humanColor === 'white' ? 'Black' : 'White'}) is thinking…`}
+        {aiStatus === 'unsupported' && 'The computer cannot play positions with King evasion enabled. Start a new game without it.'}
+        {aiStatus === 'error' && <>The computer could not choose an action. <button type="button" onClick={retryAi}>Try again</button></>}
+      </div>}
     </header>
     <div className="battle-workspace">
       <div className="battlefield-layout">
         <Battlefield3D
           game={game} selected={selected} targets={targets} targetsFor={targetsFor}
-          interactionEnabled={!pending.length && game.status === 'playing'}
+          interactionEnabled={humanTurn && !pending.length && game.status === 'playing'}
           onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
           evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
         />
@@ -76,7 +82,7 @@ export function BattleScreen({ setup, onNewGame }: { setup: Setup; onNewGame: ()
               <ActionArt name="newGame" />New game
             </button>
           </div>
-          <p className="card-hint">Inspect either side at any time. On your turn, select a unit and a highlighted square. Auto prefers melee damage over ranged fire; the controls can override it.</p>
+          <p className="card-hint">On your turn, inspect a unit and select a highlighted square. Auto chooses an available action; the controls can override it.</p>
           <div className="action-modes" role="group" aria-label="Action preference">
             <button className="action-button" type="button" aria-pressed={mode === 'auto'} onClick={() => setMode('auto')}>
               <ActionArt name="auto" /> Auto

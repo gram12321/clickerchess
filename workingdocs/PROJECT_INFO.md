@@ -5,7 +5,7 @@ status.
 
 ## Status
 
-- Stage: a browser application supports a local, two-sided chess-first RPG
+- Stage: a browser application supports local two-player and human-versus-AI chess-first RPG
   game with setup upgrades and a battle log. See [gameflow.md](gameflow.md) for
   implemented behavior and limits and [chess-rpg.md](plansandtask/chess-rpg.md)
   for the integration plan.

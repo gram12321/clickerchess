@@ -1,11 +1,18 @@
 ﻿# ClickerChess gameflow
 
-The browser app begins with setup for a local, two-sided game. Each side can
+The browser app begins with setup for a local two-player game or a game against
+the computer. In computer mode the human plays White and the computer plays
+Black. Each side can
 independently enable Bishop ranged attacks, Rook ranged attacks, and the King's
 10% ranged-evade ability. Choices apply to all matching units for that side,
 including promoted units, and are reset when starting a new setup. The game
 starts in the normal chess position with White to act. There is no separate
 standard-chess mode.
+
+In computer mode King evasion is unavailable for both sides because the
+deterministic search cannot model it. The computer searches on its turn in a
+background worker; the player cannot act until the reply is applied. Search
+failures offer a retry, and unsupported positions require a new game.
 
 Each side has Pawn units (1 HP, 1 melee damage), Officers (3 HP, 2 melee damage)
 and Royalty (5 HP, 3 melee damage). Knights, Bishops and Rooks are Officers;
@@ -38,7 +45,7 @@ After a defeat animation, a miniature of the fallen unit joins its side's
 graveyard in defeat order. From White's view, Black's fallen units stand on
 the left and White's on the right. These figures are outside the playable grid.
 
-The 3D battlefield allows selecting either side's character for inspection and
+On a human turn, the 3D battlefield allows selecting either side's character for inspection and
 clicking a highlighted square, or dragging an active unit to one. Only units on
 the side to act can perform actions. Auto targeting prefers a legal ranged
 attack when available, except that a face-to-face melee attack takes
@@ -84,7 +91,7 @@ play continues faster than the worker can finish. Each position can show an
 analyzing or unavailable state. During an ongoing game, positions with a live
 evade-enabled unit are unsupported because the search does not model random
 evasion. The history is informational: selecting an earlier position and replay
-are not implemented, and analysis does not make moves or supply an AI opponent.
+are not implemented. In computer mode a separate search chooses the AI action.
 
 In the 3D view, Ctrl + left-drag rotates the camera and scrolling over the board
 zooms it. Camera buttons provide rotation, tilt, zoom and reset by keyboard or
@@ -92,5 +99,5 @@ pointer. At default zoom the camera adjusts its distance during rotation to
 fit the coordinate rail. The intended eventual visual direction is 3D-only, with an accessible
 interaction and failure path still needed.
 
-The game is held in memory; reloading returns to setup. No AI opponent, save
-system, persistent progression or broader clicker loop is implemented.
+The game is held in memory; reloading returns to setup. No save system,
+persistent progression or broader clicker loop is implemented.
