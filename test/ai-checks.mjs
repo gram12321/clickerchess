@@ -12,7 +12,7 @@ const position = (board, changes = {}) => ({ ...createInitialGame(), board, posi
 const kings = () => ({ e1: unit('e1'), e8: unit('e8') });
 
 test('evaluation is symmetric and assigns terminal win, loss, and draw scores', () => {
-  const state = position({ ...kings(), a2: unit('a2'), h7: unit('h7', { color: 'black', hp: 1 }) });
+  const state = position({ ...kings(), a2: unit('a2'), h7: unit('h7', { color: 'black', hp: 100 }) });
   const whiteScore = evaluatePosition(state, 'white');
   const blackScore = evaluatePosition(state, 'black');
   assert.equal(whiteScore + blackScore, 0);
@@ -29,7 +29,7 @@ test('evaluation is symmetric and assigns terminal win, loss, and draw scores', 
 test('search chooses an immediate king-defeat win', () => {
   const state = position({
     e1: unit('e1'),
-    e3: unit('e8', { color: 'black', hp: 1 }),
+    e3: unit('e8', { color: 'black', hp: 100 }),
     e2: unit('d1'),
   });
   const result = findBestAction(state, { maxDepth: 1 });
@@ -48,9 +48,9 @@ test('search chooses an immediate king-defeat win', () => {
 
 test('depth-two search avoids an immediate king defeat when a safe action exists', () => {
   const state = position({
-    e1: unit('e1', { hp: 3 }),
+    e1: unit('e1', { hp: 300 }),
     e8: unit('e8', { color: 'black' }),
-    e2: unit('d1', { color: 'black', hp: 1 }),
+    e2: unit('d1', { color: 'black', hp: 100 }),
     a2: unit('d1'),
   });
   const result = findBestAction(state, { maxDepth: 2 });

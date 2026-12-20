@@ -1,6 +1,7 @@
+import { formatStat } from '../game/rules';
 import { ActionArt } from './ActionArt';
 import { UnitArt } from './UnitArt';
-import { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, getCheckThreats, type Game, type Setup, type Unit } from '../game/rpg';
+import { EVADE_CHANCE, PROMOTIONS, getCheckThreats, type Game, type Setup, type Unit } from '../game/rpg';
 import { getCheckResponse } from '../game/actions';
 import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { AccessibleBoard } from './AccessibleBoard';
@@ -22,11 +23,11 @@ function UnitDetails({ unit }: { unit: Unit }) {
   return <>
     <div className="unit-identity"><UnitArt {...unit} /><div><strong>{unit.color} {unit.type}</strong><div>{unit.class}</div></div></div>
     <div className="unit-stats" aria-label={`${unit.color} ${unit.type} stats`}>
-      <span aria-label={`Health ${unit.hp} of ${unit.maxHp}`}><Glyph name="hp" /><span className="visually-hidden">Health </span>{unit.hp}/{unit.maxHp}</span>
-      <span aria-label={`Melee damage ${unit.damage}`}><Glyph name="melee" /><span className="visually-hidden">Melee damage </span>{unit.damage}</span>
+      <span aria-label={`Health ${formatStat(unit.hp)} of ${formatStat(unit.maxHp)}`}><Glyph name="hp" /><span className="visually-hidden">Health </span>{formatStat(unit.hp)}/{formatStat(unit.maxHp)}</span>
+      <span aria-label={`Melee damage ${formatStat(unit.damage)}`}><Glyph name="melee" /><span className="visually-hidden">Melee damage </span>{formatStat(unit.damage)}</span>
       {unit.ranged && <>
-        <span aria-label={`Ranged damage ${RANGED_DAMAGE}`}><Glyph name="ranged" /><span className="visually-hidden">Ranged damage </span>{RANGED_DAMAGE}</span>
-        <span aria-label="Range 2 squares"><Glyph name="range" /><span className="visually-hidden">Range </span>2</span>
+        <span aria-label={`Ranged damage ${formatStat(unit.rangedDamage)}`}><Glyph name="ranged" /><span className="visually-hidden">Ranged damage </span>{formatStat(unit.rangedDamage)}</span>
+        <span aria-label={`Range ${unit.range} squares`}><Glyph name="range" /><span className="visually-hidden">Range </span>{unit.range}</span>
       </>}
       {unit.evade && <span aria-label={`Ranged evasion ${EVADE_CHANCE * 100}%`}><Glyph name="evade" /><span className="visually-hidden">Ranged evasion </span>{EVADE_CHANCE * 100}%</span>}
       {unit.doubleDamage && <span aria-label="Melee critical strike chance 20%"><Glyph name="critical" /><span className="visually-hidden">Melee critical strike chance </span>20%</span>}

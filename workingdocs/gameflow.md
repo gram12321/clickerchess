@@ -6,7 +6,7 @@ Black. Each side can
 independently enable Bishop ranged attacks, Rook ranged attacks, and the King's
 10% ranged-evade ability and a Knight 20% double-melee-damage upgrade. Choices
 apply to all matching units for that side,
-including promoted units, and are reset when starting a new setup. The game
+including promoted units, and are reset when starting a new setup. Each side can also set stat upgrade levels per piece type: each level adds 0.1 maximum HP, melee damage or ranged damage, or one square of ranged attack range. Maximum HP and damage stats are capped at 99; range is limited in practice by the board and blocking. All matching units benefit, and promoted units receive their destination type's upgrades at full health. Ranged stat upgrades do not grant the ranged ability; disabling that ability retains its configured levels during setup. The game
 starts in the normal chess position with White to act. There is no separate
 standard-chess mode.
 
@@ -27,8 +27,8 @@ King stays on its starting square.
 
 Queens have ranged attacks by default; Bishops and Rooks have them if enabled
 in setup. They target enemies along their respective movement lines, up to two
-squares away, with either side's units blocking the line. Ranged attacks deal
-1 damage instead of class damage, consume a turn and leave the attacker in place.
+squares away before range upgrades, with either side's units blocking the line. Ranged attacks deal
+1 base damage instead of class damage, plus any ranged damage upgrade, consume a turn and leave the attacker in place.
 An upgraded King has a passive 10% chance to evade a ranged attack; evasion
 still consumes the attacker's turn. An upgraded Knight has a 20% chance to
 deal double damage in melee. Both effects are resolved as a single random roll
@@ -92,7 +92,7 @@ buttons.
 The evaluation panel analyzes the current game in a background worker; a
 vertical rail beside the 3D battlefield visualizes the same current-position
 evaluation. The bounded Alpha-Beta search uses a White-relative heuristic:
-positive scores favor White and negative scores favor Black. See
+positive scores favor White and negative scores favor Black. Its material heuristic accounts for upgraded HP, damage and useful ranged reach as well as remaining health; its weights are estimates, not direct conversions from combat stats. See
 [centipawn](CONTEXT.md) for the score units. The rail is not a win probability,
 and this RPG-specific estimate is not a Stockfish evaluation. The panel reports
 search depth and, when applicable, that the node limit was reached or no search

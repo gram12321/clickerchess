@@ -1,13 +1,12 @@
 import { type Action, type Game, type Unit, type PieceType } from './types.ts';
 import { isSquare, coordinate, squareAt, type Square } from './squares.ts';
+import { makeUnit } from './setup.ts';
 import {
   CASTLE_ROUTES,
   MOVE_DIRECTIONS,
   PAWN_PROMOTION_RANKS,
   PAWN_START_RANK,
   PROMOTIONS,
-  RANGED_DAMAGE,
-  RANGED_RANGE,
   SLIDING_MAX_DISTANCE,
 } from './rules.ts';
 
@@ -90,7 +89,7 @@ function collectActions(game: Game, from: string, actions: Action[]) {
       }
       if (target.color !== unit.color) {
         actions.push({ kind: 'melee', from, to });
-        if (distance <= RANGED_RANGE) ranged?.push({ kind: 'ranged', from, to });
+        if (distance <= unit.range) ranged?.push({ kind: 'ranged', from, to });
       }
       break;
     }
@@ -133,7 +132,7 @@ export function getCheckResponse(game: Game, from?: string): { mode: 'none' | 'd
         after = after.filter(t => game.board[t.square]?.type !== 'king');
       }
       if (after.some(now => now.lethal && !before.some(old => old.lethal && old.id === now.id))) return false;
-      if (threatLevel(after) > threatLevel(before)) return false;
+      if (compareThreats(after, before) > 0) return false;
       if (!before.length) return !after.length;
       return [...originalCheckers].some(id => !after.some(now => now.id === id && (priority === 'lethal' ? now.lethal : priority === 'melee' ? now.kind === 'melee' : true)));
     });
@@ -151,17 +150,21 @@ export function getCheckResponse(game: Game, from?: string): { mode: 'none' | 'd
   return { mode, actions: from === undefined ? legal : legal.filter(action => action.from === from) };
 }
 
-function threatLevel(threats: CheckThreat[]) {
-  if (threats.some(threat => threat.lethal)) return 100;
-  if (threats.some(threat => threat.kind === 'melee')) return 10 + Math.max(...threats.filter(t => t.kind === 'melee').map(t => t.damage));
-  if (threats.some(threat => threat.kind === 'ranged')) return 1;
-  return 0;
+function compareThreats(a: CheckThreat[], b: CheckThreat[]): number {
+  const rank = (threats: CheckThreat[]): [number, number] => {
+    if (threats.some(t => t.lethal)) return [3, 0];
+    const melee = threats.filter(t => t.kind === 'melee');
+    if (melee.length) return [2, Math.max(...melee.map(t => t.damage))];
+    return [threats.some(t => t.kind === 'ranged') ? 1 : 0, 0];
+  };
+  const left = rank(a), right = rank(b);
+  return left[0] - right[0] || left[1] - right[1];
 }
 
 function previewBoards(game: Game, action: Action): Game['board'][] {
   const unit = game.board[action.from];
   const target = game.board[action.kind === 'enPassant' ? game.enPassant?.pawn ?? '' : action.to];
-  const damages = action.kind === 'ranged' ? [RANGED_DAMAGE] : [unit?.damage ?? 0];
+  const damages = action.kind === 'ranged' ? [unit?.rangedDamage ?? 0] : [unit?.damage ?? 0];
   if (action.kind === 'melee' && unit?.type === 'knight' && unit.doubleDamage) damages.push(unit.damage * 2);
   const boards = damages.map(damage => previewBoard(game, action, damage));
   if (action.kind === 'ranged' && target?.evade) boards.push({ ...game.board });
@@ -194,6 +197,9 @@ function previewBoard(game: Game, action: Action, damage: number): Game['board']
       }
     }
   }
+  if (unit.type === 'pawn' && action.promotion && board[action.to] === unit) {
+    board[action.to] = makeUnit(action.promotion, unit.color, unit.id, game.setup, true);
+  }
   return board;
 }
 
@@ -213,7 +219,7 @@ export function getCheckThreats(game: Game, color: Unit['color'] = game.turn): C
     if (!unit || unit.color !== opponent) continue;
     for (const action of collectPseudoActions(game, from)) {
       if (action.to !== kingSquare || (action.kind !== 'melee' && action.kind !== 'ranged')) continue;
-      const damage = action.kind === 'ranged' ? RANGED_DAMAGE : unit.damage;
+      const damage = action.kind === 'ranged' ? unit.rangedDamage : unit.damage;
       threats.push({ id: unit.id, square: from, kind: action.kind, damage, lethal: damage >= game.board[kingSquare]!.hp && !(action.kind === 'ranged' && game.board[kingSquare]!.evade) });
     }
   }

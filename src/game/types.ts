@@ -10,11 +10,15 @@ export type Unit = Piece & {
   maxHp: number;
   damage: number;
   ranged: boolean;
+  rangedDamage: number;
+  range: number;
   evade: boolean;
   doubleDamage: boolean;
   moved: boolean;
 };
-export type Setup = Record<Color, Record<UpgradeKey, boolean>>;
+export type StatLevels = { hp: number; melee: number; ranged: number; range: number };
+export type SideSetup = Record<UpgradeKey, boolean> & { stats: Record<PieceType, StatLevels> };
+export type Setup = Record<Color, SideSetup>;
 export type Action = {
   kind: 'move' | 'melee' | 'ranged' | 'castle' | 'enPassant';
   from: string;

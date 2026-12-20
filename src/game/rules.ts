@@ -2,17 +2,22 @@ import type { PieceType } from './pieceTypes.ts';
 
 /** Values that define the current RPG rules. Keep UI presentation out of this module. */
 export const PIECE_STATS = {
-  pawn: { unitClass: 'Pawn', maxHp: 1, damage: 1 },
-  knight: { unitClass: 'Officer', maxHp: 3, damage: 2 },
-  bishop: { unitClass: 'Officer', maxHp: 5, damage: 2 },
-  rook: { unitClass: 'Officer', maxHp: 6, damage: 2 },
-  queen: { unitClass: 'Royalty', maxHp: 5, damage: 3 },
-  king: { unitClass: 'Royalty', maxHp: 8, damage: 3 },
+  pawn: { unitClass: 'Pawn', maxHp: 100, damage: 100 },
+  knight: { unitClass: 'Officer', maxHp: 300, damage: 200 },
+  bishop: { unitClass: 'Officer', maxHp: 500, damage: 200 },
+  rook: { unitClass: 'Officer', maxHp: 600, damage: 200 },
+  queen: { unitClass: 'Royalty', maxHp: 500, damage: 300 },
+  king: { unitClass: 'Royalty', maxHp: 800, damage: 300 },
 } as const satisfies Record<PieceType, { unitClass: 'Pawn' | 'Officer' | 'Royalty'; maxHp: number; damage: number }>;
 
 export const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const satisfies readonly PieceType[];
 export type Promotion = typeof PROMOTIONS[number];
-export const RANGED_DAMAGE = 1;
+/** HP and damage use fixed-point hundredths internally. */
+export const STAT_SCALE = 100;
+export const STAT_STEP = 10;
+export const MAX_STAT = 9900;
+export const formatStat = (value: number): string => String(value / STAT_SCALE);
+export const RANGED_DAMAGE = 100;
 export const EVADE_CHANCE = 0.1;
 export const KNIGHT_DOUBLE_DAMAGE_CHANCE = 0.2;
 export const RANGED_RANGE = 2;

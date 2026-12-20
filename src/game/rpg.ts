@@ -4,7 +4,7 @@ import { makeUnit } from './setup.ts';
 import { positionKey } from './position.ts';
 import { getLegalActions, hasLegalAction, slides } from './actions.ts';
 import { opposite } from './pieceTypes.ts';
-import { CASTLE_ROUTES, EVADE_CHANCE, KNIGHT_DOUBLE_DAMAGE_CHANCE, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
+import { CASTLE_ROUTES, EVADE_CHANCE, KNIGHT_DOUBLE_DAMAGE_CHANCE, REPETITION_DRAW_COUNT, formatStat } from './rules.ts';
 export * from './types.ts';
 export { defaultSetup, createInitialGame } from './setup.ts';
 export { getLegalActions, getPseudoLegalActions } from './actions.ts';
@@ -17,7 +17,7 @@ function describeAction(attacker: Unit, action: Action, events: GameEvent[]) {
   if (hit?.type === 'evade') result = ' — evaded';
   if (hit?.type === 'damage') {
     const { type, hp, maxHp } = hit.unit;
-    result = ` — ${hit.amount} damage, ${type} ${hp}/${maxHp} HP${hp === 0 ? ' (defeated)' : ''}`;
+    result = ` — ${formatStat(hit.amount)} damage, ${type} ${formatStat(hp)}/${formatStat(maxHp)} HP${hp === 0 ? ' (defeated)' : ''}`;
   }
   const promotion = action.promotion ? ` = ${action.promotion}` : '';
   return `${attacker.type} ${action.kind} ${action.from}–${action.to}${result}${promotion}`;
@@ -60,7 +60,7 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     if (action.kind === 'ranged' && defender.evade && random() < EVADE_CHANCE) {
       events.push({ type: 'evade', square: targetSquare, unit: defender });
     } else {
-      const damage = action.kind === 'ranged' ? RANGED_DAMAGE
+      const damage = action.kind === 'ranged' ? attacker.rangedDamage
         : attacker.damage * (attacker.type === 'knight' && attacker.doubleDamage && random() < KNIGHT_DOUBLE_DAMAGE_CHANCE ? 2 : 1);
       const remaining = Math.max(0, defender.hp - damage);
       events.push({ type: 'damage', square: targetSquare, amount: Math.min(damage, defender.hp), unit: { ...defender, hp: remaining } });

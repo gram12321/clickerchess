@@ -1,0 +1,7 @@
+ .stat-upgrades h3 { margin-bottom: .35rem; }
+.stat-upgrades p { font-size: .8rem; color: #d3c7ac; }
+.stat-piece { border-top: 1px solid #b5a07855; padding: .3rem 0; }
+.stat-piece summary { cursor: pointer; display: flex; align-items: center; gap: .4rem; text-transform: capitalize; }
+.setup-sides .stat-piece label { display: flex; justify-content: space-between; gap: .4rem; margin: .4rem 0; }
+.stat-piece input[type=number] { width: 5rem; min-width: 0; }
+.stat-effective { color: #d3c7ac; font-size: .8em; }

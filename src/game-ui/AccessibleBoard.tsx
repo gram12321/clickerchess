@@ -1,3 +1,4 @@
+import { formatStat } from '../game/rules';
 import type { KeyboardEvent } from 'react';
 import type { Game } from '../game/rpg';
 import { files, ranks } from '../game/squares';
@@ -32,7 +33,7 @@ export function AccessibleBoard({ game, selected, targets, blockedTargets, check
         const blocked = blockedTargets.has(square);
         const inCheck = checkedKing && unit?.type === 'king' && unit.color === game.turn;
         const actionLabel = action && actionLabels[actionMark(action.kind)];
-        const description = `${square}: ${unit ? `${unit.color} ${unit.type}, ${unit.hp} of ${unit.maxHp} HP` : 'empty'}${inCheck ? ', in check' : ''}${selected === square ? ', selected' : ''}${target ? `, legal ${actionLabel}` : ''}${blocked ? ', action blocked by King safety' : ''}`;
+        const description = `${square}: ${unit ? `${unit.color} ${unit.type}, ${formatStat(unit.hp)} of ${formatStat(unit.maxHp)} HP` : 'empty'}${inCheck ? ', in check' : ''}${selected === square ? ', selected' : ''}${target ? `, legal ${actionLabel}` : ''}${blocked ? ', action blocked by King safety' : ''}`;
         return <td key={file} className={`${(fileIndex + Number(rank)) % 2 ? 'light' : 'dark'}${selected === square ? ' selected' : ''}`}>
           <button
             id={`board-${square}`}
@@ -45,7 +46,7 @@ export function AccessibleBoard({ game, selected, targets, blockedTargets, check
           >
             {fileIndex === 0 && <span className="coordinate rank" aria-hidden="true">{rank}</span>}
             {rank === '1' && <span className="coordinate file" aria-hidden="true">{file}</span>}
-            {unit && <><PieceArt piece={unit} className={`piece ${unit.color}`} /><span className="square-hp" aria-hidden="true">{unit.hp}/{unit.maxHp}</span></>}
+            {unit && <><PieceArt piece={unit} className={`piece ${unit.color}`} /><span className="square-hp" aria-hidden="true">{formatStat(unit.hp)}/{formatStat(unit.maxHp)}</span></>}
           </button>
         </td>;
       })}</tr>)}

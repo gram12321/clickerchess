@@ -1,3 +1,4 @@
+import { formatStat } from '../game/rules';
 import { memo, useLayoutEffect, useRef } from 'react';
 import type { ActionRecord, Game } from '../game/rpg';
 import { Glyph, PieceGlyph } from './Glyph';
@@ -25,8 +26,8 @@ function ActionDetails({ record }: { record: ActionRecord }) {
     <summary>Details <span className="visually-hidden">for {record.color} {record.actor} from {record.from} to {record.to}</span></summary>
     <div className="history-details-content">
       {target && <p><Glyph name="target" /><span className="visually-hidden">Target: </span><PieceGlyph piece={target.unit} /><span className="visually-hidden">{target.unit.color} {target.unit.type} on </span>{target.square}.</p>}
-      {target?.type === 'damage' && <p><Glyph name="damage" /><span className="visually-hidden">{target.amount} damage. </span>{target.amount} <Glyph name="hp" /><span className="visually-hidden">{target.unit.hp} of {target.unit.maxHp} HP remaining</span>{target.unit.hp}/{target.unit.maxHp}{target.unit.hp === 0 && <> <Glyph name="defeat" /><span className="visually-hidden"> Defeated</span></>}.</p>}
-      {target?.type === 'evade' && <p><Glyph name="evade" /><span className="visually-hidden">Attack evaded. </span><Glyph name="hp" /><span className="visually-hidden">{target.unit.hp} of {target.unit.maxHp} HP remaining</span>{target.unit.hp}/{target.unit.maxHp}.</p>}
+      {target?.type === 'damage' && <p><Glyph name="damage" /><span className="visually-hidden">{formatStat(target.amount)} damage. </span>{formatStat(target.amount)} <Glyph name="hp" /><span className="visually-hidden">{formatStat(target.unit.hp)} of {formatStat(target.unit.maxHp)} HP remaining</span>{formatStat(target.unit.hp)}/{formatStat(target.unit.maxHp)}{target.unit.hp === 0 && <> <Glyph name="defeat" /><span className="visually-hidden"> Defeated</span></>}.</p>}
+      {target?.type === 'evade' && <p><Glyph name="evade" /><span className="visually-hidden">Attack evaded. </span><Glyph name="hp" /><span className="visually-hidden">{formatStat(target.unit.hp)} of {formatStat(target.unit.maxHp)} HP remaining</span>{formatStat(target.unit.hp)}/{formatStat(target.unit.maxHp)}.</p>}
       {isAttack
         ? <p><Glyph name="move" /><span className="visually-hidden">{actorMove ? `Attacker moved to ${actorMove.to}.` : `Attacker remained on ${record.from}.`}</span>{actorMove ? actorMove.to : record.from}</p>
         : movements.map((movement, index) => <p key={index}><Glyph name="move" /><span className="visually-hidden">{movement.unit.type} moved from {movement.from} to {movement.to}.</span><PieceGlyph piece={movement.unit} />{movement.to}</p>)}

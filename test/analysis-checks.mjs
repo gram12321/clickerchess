@@ -57,7 +57,7 @@ test('only complete iterations are presented, with no fabricated depth-zero rank
 });
 
 test('analysis handles wins, fewer choices, terminal states and random evasion', () => {
-  const win = position({ e1: unit('e1'), e3: unit('e8', { hp: 1 }), e2: unit('d1') });
+  const win = position({ e1: unit('e1'), e3: unit('e8', { hp: 100 }), e2: unit('d1') });
   const winning = findTopActions(win, { maxDepth: 1 });
   assert.equal(apply(win, winning.lines[0].action).winner, 'white');
   assert.equal(winning.lines[0].score, WIN_SCORE - 1);
@@ -66,7 +66,7 @@ test('analysis handles wins, fewer choices, terminal states and random evasion',
   const finished = findTopActions({ ...one, status: 'draw' });
   assert.equal(finished.status, 'terminal');
   assert.deepEqual(finished.lines, []);
-  const chanceGame = position({ e1: unit('e1'), e3: unit('e8', { evade: true, hp: 1 }), e2: unit('d1') });
+  const chanceGame = position({ e1: unit('e1'), e3: unit('e8', { evade: true, hp: 100 }), e2: unit('d1') });
   const chance = findTopActions(chanceGame, { maxDepth: 1 });
   const ranged = chance.lines.find(line => line.action.kind === 'ranged' && line.action.to === 'e3');
   assert.ok(ranged);
@@ -77,7 +77,7 @@ test('analysis handles wins, fewer choices, terminal states and random evasion',
 test('top choice agrees with the existing engine for either side and evasion', () => {
   const games = [
     position({ e1: unit('e1'), e8: unit('e8'), a2: unit('a2'), h7: unit('h7'), d2: unit('d1') }, { turn: 'black' }),
-    position({ e1: unit('e1'), e3: unit('e8', { evade: true, hp: 1 }), e2: unit('d1') }),
+    position({ e1: unit('e1'), e3: unit('e8', { evade: true, hp: 100 }), e2: unit('d1') }),
   ];
   for (const game of games) {
     const best = findBestAction(game, { maxDepth: 2 });

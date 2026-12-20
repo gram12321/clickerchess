@@ -1,9 +1,14 @@
 ﻿import { ActionArt } from './ActionArt';
 import { UnitArt } from './UnitArt';
 import { useState } from 'react';
-import { colors } from '../game/pieceTypes';
+import { colors, type PieceType } from '../game/pieceTypes';
 import { defaultSetup, type Color, type Setup } from '../game/rpg';
-import { SETUP_UPGRADES, type UpgradeKey } from '../game/rules';
+import { SETUP_UPGRADES, PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, MAX_STAT, STAT_STEP, formatStat, type UpgradeKey } from '../game/rules';
+import './statUpgrades.css';
+
+const pieceTypes: PieceType[] = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
+type StatKey = 'hp' | 'melee' | 'ranged' | 'range';
+const statLabels: Record<StatKey, string> = { hp: 'Max HP', melee: 'Melee damage', ranged: 'Ranged damage', range: 'Range' };
 
 const upgradeIcons = { bishopRanged: 'ranged', rookRanged: 'ranged', kingEvade: 'evade', knightDoubleDamage: 'hit' } as const;
 
@@ -18,6 +23,14 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
   const [aiOptions, setAiOptions] = useState<AiOptions>({ maxDepth: 3, maxTimeMs: 3000 });
   function updateUpgrade(color: Color, key: UpgradeKey, checked: boolean) {
     setSetup(previous => ({ ...previous, [color]: { ...previous[color], [key]: checked } }));
+  }
+  function updateStat(color: Color, piece: PieceType, key: StatKey, raw: string, maximum: number) {
+    const parsed = Number(raw);
+    if (!Number.isSafeInteger(parsed)) return;
+    const value = Math.max(0, Math.min(maximum, parsed));
+    setSetup(previous => ({ ...previous, [color]: { ...previous[color], stats: {
+      ...previous[color].stats, [piece]: { ...previous[color].stats[piece], [key]: value },
+    } } }));
   }
   return <main className="app">
     <header className="page-header"><p className="eyebrow">ClickerChess</p><h1>Chess battlefield</h1><p className="subtitle" aria-live="polite">Choose upgrades before the battle</p></header>
@@ -53,6 +66,29 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
         {SETUP_UPGRADES.map(({ key, piece, label }) => <label key={key}>
           <input type="checkbox" checked={setup[color][key]} onChange={event => updateUpgrade(color, key, event.target.checked)} /> <UnitArt type={piece} color={color} /><span>{label}</span><ActionArt name={upgradeIcons[key]} />
         </label>)}
+        <div className="stat-upgrades">
+          <h3>Unit stat upgrades</h3>
+          <p>Levels add 0.1 HP or damage, or one square of range. HP and damage are capped at 99.</p>
+          {pieceTypes.map(piece => {
+            const rangedEnabled = piece === 'queen' || (piece === 'bishop' && setup[color].bishopRanged) || (piece === 'rook' && setup[color].rookRanged);
+            const stats = setup[color].stats[piece];
+            return <details key={piece} className="stat-piece">
+              <summary><UnitArt type={piece} color={color} /> {piece}</summary>
+              {(['hp', 'melee', ...(piece === 'queen' || piece === 'bishop' || piece === 'rook' ? ['ranged', 'range'] : [])] as StatKey[]).map(key => {
+                const base = key === 'hp' ? PIECE_STATS[piece].maxHp : key === 'melee' ? PIECE_STATS[piece].damage : RANGED_DAMAGE;
+                const maximum = key === 'range' ? Number.MAX_SAFE_INTEGER - RANGED_RANGE : Math.floor((MAX_STAT - base) / STAT_STEP);
+                const effective = key === 'range' ? `${RANGED_RANGE + stats.range} squares` : formatStat(base + stats[key] * STAT_STEP);
+                return <label key={key}>
+                  <span>{statLabels[key]} level <span className="stat-effective">({effective})</span></span>
+                  <input aria-label={`${color} ${piece} ${statLabels[key]} upgrade level`} type="number" min="0" max={maximum} step="1" value={stats[key]}
+                    disabled={(key === 'ranged' || key === 'range') && !rangedEnabled}
+                    onChange={event => updateStat(color, piece, key, event.target.value, maximum)} />
+                </label>;
+              })}
+              {!rangedEnabled && (piece === 'bishop' || piece === 'rook') && <p>Enable the ranged ability to adjust ranged upgrades. Existing levels are retained.</p>}
+            </details>;
+          })}
+        </div>
       </fieldset>)}</div>
       <button className="action-button start-button" type="button" onClick={() => onStart(setup, mode, humanColor, aiOptions)}><ActionArt name="attack" />Start game</button>
     </section>

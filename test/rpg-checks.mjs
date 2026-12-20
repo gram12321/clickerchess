@@ -16,7 +16,7 @@ test('initial classes, health, damage and independent setup upgrades', () => {
   setup.black.kingEvade = true;
   const state = createInitialGame(setup);
   assert.deepEqual(['a2', 'b1', 'c1', 'a1', 'd1', 'e1'].map(s => [state.board[s].class, state.board[s].hp, state.board[s].damage]),
-    [['Pawn', 1, 1], ['Officer', 3, 2], ['Officer', 5, 2], ['Officer', 6, 2], ['Royalty', 5, 3], ['Royalty', 8, 3]]);
+    [['Pawn', 100, 100], ['Officer', 300, 200], ['Officer', 500, 200], ['Officer', 600, 200], ['Royalty', 500, 300], ['Royalty', 800, 300]]);
   assert.equal(state.board.a1.ranged, true);
   assert.equal(state.board.a8.ranged, false);
   assert.equal(state.board.e8.evade, true);
@@ -28,7 +28,7 @@ test('knight jumps over pieces and survives in place after nonlethal melee', () 
   assert.equal(has(state, 'melee', 'b1', 'c3'), true);
   const next = act(state, 'melee', 'b1', 'c3');
   assert.equal(next.board.b1.type, 'knight');
-  assert.equal(next.board.c3.hp, 4);
+  assert.equal(next.board.c3.hp, 400);
   assert.equal(next.turn, 'black');
 });
 
@@ -36,7 +36,7 @@ test('sliding melee stops before a survivor and occupies square on a kill', () =
   const state = game({ ...kings(), a1: unit('a1'), a4: unit('a8') });
   const next = act(state, 'melee', 'a1', 'a4');
   assert.equal(next.board.a3.type, 'rook');
-  assert.equal(next.board.a4.hp, 4);
+  assert.equal(next.board.a4.hp, 400);
   const lethal = act(game({ ...kings(), a1: unit('a1'), a4: unit('a7') }), 'melee', 'a1', 'a4');
   assert.equal(lethal.board.a4.color, 'white');
   assert.equal(lethal.board.a1, undefined);
@@ -79,19 +79,19 @@ test('Kings can approach and trade melee while other checks still require defens
   state = game({ e2: unit('e1'), e3: unit('e8') });
   assert.equal(has(state, 'melee', 'e2', 'e3'), true);
   const next = act(state, 'melee', 'e2', 'e3');
-  assert.equal(next.board.e3.hp, 5);
+  assert.equal(next.board.e3.hp, 500);
   state = game({ e2: unit('e1'), e3: unit('e8'), a2: unit('a8') });
   assert.equal(has(state, 'melee', 'e2', 'e3'), false);
 });
 
 test('one of two lethal checking pieces may remain, but unrelated play is illegal', () => {
-  const state = game({ e1: unit('e1', { hp: 1 }), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') });
+  const state = game({ e1: unit('e1', { hp: 100 }), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') });
   assert.equal(has(state, 'melee', 'd1', 'd2'), true);
   assert.equal(has(state, 'move', 'd1', 'd3'), false);
 });
 
 test('a probabilistic critical hit cannot be the only way a defensive action works', () => {
-  const state = game({ e2: unit('e1'), h8: unit('e8'), d3: unit('d8', { hp: 4 }), b2: unit('b1', { doubleDamage: true }) });
+  const state = game({ e2: unit('e1'), h8: unit('e8'), d3: unit('d8', { hp: 400 }), b2: unit('b1', { doubleDamage: true }) });
   assert.equal(has(state, 'melee', 'b2', 'd3'), false);
 });
 
@@ -101,14 +101,14 @@ test('when no defense exists, attacking a checking piece is required before unre
     assert.equal(has(state, 'melee', 'd2', 'b3'), true);
     assert.equal(has(state, 'move', 'a2', 'a3'), false);
     const next = act(state, 'melee', 'd2', 'b3');
-    assert.equal(next.board.b3.hp, 1);
+    assert.equal(next.board.b3.hp, 100);
     assert.equal(next.turn, 'black');
     assert.deepEqual(getLegalActions(state, 'd2'), getLegalActions(state).filter(action => action.from === 'd2'));
   }
 });
 
 test('fallback attacks remain forbidden if any other piece can properly defend', () => {
-  const state = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7', { hp: 4, maxHp: 4 }), b1: unit('b1') });
+  const state = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7', { hp: 400, maxHp: 400 }), b1: unit('b1') });
   assert.equal(has(state, 'move', 'e1', 'f1'), true);
   assert.equal(has(state, 'melee', 'b1', 'd2'), false);
   assert.deepEqual(getLegalActions(state, 'b1'), getLegalActions(state).filter(action => action.from === 'b1'));
@@ -127,7 +127,7 @@ test('ranged deals one damage, never moves attacker and spends turn', () => {
   const state = game({ ...kings(), d1: unit('d1'), d3: unit('a8') });
   const next = act(state, 'ranged', 'd1', 'd3');
   assert.equal(next.board.d1.type, 'queen');
-  assert.equal(next.board.d3.hp, 5);
+  assert.equal(next.board.d3.hp, 500);
   assert.equal(next.turn, 'black');
   const lethal = act(game({ ...kings(), d1: unit('d1'), d3: unit('a7') }), 'ranged', 'd1', 'd3');
   assert.equal(lethal.board.d3, undefined);
@@ -141,17 +141,17 @@ test('upgraded king evasion uses controlled rolls, consumes turn and is ranged o
   assert.equal(evaded, state);
   const ray = game({ e1: unit('e1'), e3: unit('e8', { evade: true }), e2: unit('d1') });
   const miss = act(ray, 'ranged', 'e2', 'e3', {}, () => 0.01);
-  assert.equal(miss.board.e3.hp, 8);
+  assert.equal(miss.board.e3.hp, 800);
   assert.equal(miss.turn, 'black');
   assert.equal(miss.history.at(-1).events.some(e => e.type === 'evade'), true);
   const hit = act(ray, 'ranged', 'e2', 'e3', {}, () => 0.1);
-  assert.equal(hit.board.e3.hp, 7);
+  assert.equal(hit.board.e3.hp, 700);
   const melee = act(ray, 'melee', 'e2', 'e3', {}, () => 0);
-  assert.equal(melee.board.e3.hp, 5);
+  assert.equal(melee.board.e3.hp, 500);
 });
 
 test('defeating the king wins and rejects further actions', () => {
-  const state = game({ e1: unit('e1'), e3: unit('e8', { hp: 1 }), e2: unit('d1') });
+  const state = game({ e1: unit('e1'), e3: unit('e8', { hp: 100 }), e2: unit('d1') });
   const next = act(state, 'ranged', 'e2', 'e3');
   assert.equal(next.status, 'won');
   assert.equal(next.winner, 'white');
@@ -182,7 +182,7 @@ test('promotion applies the selected type upgrade and full health', () => {
   const state = game({ ...kings(), a7: unit('a2', { moved: true }) }, { setup });
   const next = act(state, 'move', 'a7', 'a8', { promotion: 'rook' });
   assert.equal(next.board.a8.type, 'rook');
-  assert.equal(next.board.a8.hp, 6);
+  assert.equal(next.board.a8.hp, 600);
   assert.equal(next.board.a8.ranged, true);
 });
 
@@ -190,15 +190,15 @@ test('a surviving promotion-rank defender does not trigger promotion or movement
   const state = game({ ...kings(), a7: unit('a2', { moved: true }), b8: unit('a8') });
   const next = act(state, 'melee', 'a7', 'b8');
   assert.equal(next.board.a7.type, 'pawn');
-  assert.equal(next.board.b8.hp, 5);
+  assert.equal(next.board.b8.hp, 500);
   assert.equal(next.history.at(-1).events.some(e => e.type === 'promotion'), false);
 });
 
 test('an en passant defender surviving damage keeps both units in place', () => {
-  const state = game({ ...kings(), e5: unit('e2', { moved: true }), d5: unit('d7', { hp: 3, maxHp: 3, moved: true }) }, { enPassant: { target: 'd6', pawn: 'd5' } });
+  const state = game({ ...kings(), e5: unit('e2', { moved: true }), d5: unit('d7', { hp: 300, maxHp: 300, moved: true }) }, { enPassant: { target: 'd6', pawn: 'd5' } });
   const next = act(state, 'enPassant', 'e5', 'd6');
   assert.equal(next.board.e5.type, 'pawn');
-  assert.equal(next.board.d5.hp, 2);
+  assert.equal(next.board.d5.hp, 200);
   assert.equal(next.board.d6, undefined);
   assert.equal(next.enPassant, undefined);
 });
@@ -225,7 +225,7 @@ test('combat and castling preserve event payloads and ordering', () => {
   const attack = game({ ...kings(), a1: unit('a1'), a3: unit('a7') });
   const events = act(attack, 'melee', 'a1', 'a3').history.at(-1).events;
   assert.deepEqual(events.map(event => event.type), ['damage', 'defeat', 'move']);
-  assert.deepEqual(events[0], { type: 'damage', square: 'a3', amount: 1, unit: { ...attack.board.a3, hp: 0 } });
+  assert.deepEqual(events[0], { type: 'damage', square: 'a3', amount: 100, unit: { ...attack.board.a3, hp: 0 } });
   assert.deepEqual(events[1], { type: 'defeat', square: 'a3', unit: attack.board.a3 });
   assert.deepEqual(events[2], { type: 'move', from: 'a1', to: 'a3', unit: { ...attack.board.a1, moved: true } });
   const castle = act(game({ ...kings(), h1: unit('h1') }), 'castle', 'e1', 'g1');

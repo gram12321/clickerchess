@@ -1,3 +1,4 @@
+import { formatStat, STAT_SCALE } from '../game/rules';
 import { Vector3, type Object3D, type PerspectiveCamera } from 'three';
 import type { Unit } from '../game/rpg';
 import './healthBars.css';
@@ -35,7 +36,7 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
   function queueImpact(origin: Vector3, damage: number | undefined) {
     const element = document.createElement('div');
     element.className = damage === undefined ? 'battle-impact evade' : 'battle-impact';
-    element.textContent = damage === undefined ? 'Evade' : `−${damage}`;
+    element.textContent = damage === undefined ? 'Evade' : `−${formatStat(damage)}`;
     element.hidden = true;
     layer.appendChild(element);
     feedback = { element, origin };
@@ -74,7 +75,7 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
       if (hp !== meter.hp) {
         meter.hp = hp;
         const ratio = hp / unit.maxHp;
-        meter.value.textContent = `${hp}/${unit.maxHp}`;
+        meter.value.textContent = `${formatStat(hp)}/${formatStat(unit.maxHp)}`;
         element.style.setProperty('--health-fill', `${100 * ratio}%`);
         element.dataset.health = ratio <= .25 ? 'critical' : ratio <= .5 ? 'wounded' : 'healthy';
       }
@@ -139,7 +140,7 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
         element.classList.toggle('is-detailed', detailed);
         element.classList.toggle('is-small', small);
         element.style.width = `${w}px`;
-        element.style.setProperty('--health-steps', String(w >= meter.unit.maxHp * 4 ? meter.unit.maxHp : 1));
+        element.style.setProperty('--health-steps', String(meter.unit.maxHp % STAT_SCALE === 0 && w >= meter.unit.maxHp / STAT_SCALE * 4 ? meter.unit.maxHp / STAT_SCALE : 1));
       }
       if (left !== meter.left || top !== meter.top) {
         meter.left = left;

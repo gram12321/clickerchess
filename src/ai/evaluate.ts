@@ -1,9 +1,12 @@
 import type { Color, Game, Unit } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { opposite } from '../game/pieceTypes.ts';
+import { PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, SLIDING_MAX_DISTANCE } from '../game/rules.ts';
 
 export const WIN_SCORE = 1_000_000;
 const MOBILITY_WEIGHT = 2;
+// Keep heuristic positions well below terminal wins, even at maximum upgrades.
+const MAX_HEURISTIC_SCORE = WIN_SCORE / 4;
 
 // Values and weights are intentionally small and centralized for easy tuning.
 const PIECE_VALUES: Record<Unit['type'], number> = {
@@ -25,7 +28,21 @@ function materialScore(game: Game, perspective: Color): number {
   let score = 0;
   for (const unit of Object.values(game.board)) {
     if (!unit) continue;
-    const value = PIECE_VALUES[unit.type] * unit.hp / unit.maxHp;
+    const base = PIECE_STATS[unit.type];
+    // These are heuristic weights, not a conversion from combat hundredths to
+    // centipawns. Baseline units retain their previous material values.
+    const healthBonus = (unit.maxHp / base.maxHp - 1) * 0.5;
+    const meleeBonus = (unit.damage / base.damage - 1) * 0.3;
+    const rangedBonus = unit.ranged
+      ? (unit.rangedDamage / RANGED_DAMAGE - 1) * 0.3
+        + (Math.min(unit.range, SLIDING_MAX_DISTANCE) - RANGED_RANGE) * 0.1
+      : 0;
+    // A surviving unit retains its full offensive capability: early damage is
+    // worth less, while the full unit value is still bounded at 100%.
+    const healthRatio = unit.hp / unit.maxHp;
+    const healthValue = 1 - (1 - healthRatio) ** 2;
+    const value = PIECE_VALUES[unit.type] * healthValue
+      * (1 + healthBonus + meleeBonus + rangedBonus);
     score += unit.color === perspective ? value : -value;
   }
   return score;
@@ -42,5 +59,6 @@ export function evaluatePosition(game: Game, perspective: Color): number {
   const terminal = terminalScore(game, perspective);
   if (terminal !== undefined) return terminal;
   if (getLegalActions(game).length === 0) return 0;
-  return materialScore(game, perspective) + mobilityScore(game, perspective);
+  const score = materialScore(game, perspective) + mobilityScore(game, perspective);
+  return Math.max(-MAX_HEURISTIC_SCORE, Math.min(MAX_HEURISTIC_SCORE, score));
 }
