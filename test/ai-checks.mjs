@@ -1,10 +1,10 @@
 // Run with a Node version that supports TypeScript type stripping:
-// node --test ai-checks.mjs
+// node --test test/ai-checks.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, getLegalActions, createInitialGame } from './src/game/rpg.ts';
-import { evaluatePosition } from './src/ai/evaluate.ts';
-import { findBestAction } from './src/ai/search.ts';
+import { applyAction, getLegalActions, createInitialGame } from '../src/game/rpg.ts';
+import { evaluatePosition } from '../src/ai/evaluate.ts';
+import { findBestAction } from '../src/ai/search.ts';
 
 const initial = createInitialGame();
 const unit = (square, changes = {}) => ({ ...initial.board[square], ...changes });

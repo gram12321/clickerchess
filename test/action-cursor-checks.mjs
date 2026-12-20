@@ -1,8 +1,8 @@
-// Run with Node's TypeScript type stripping: node --test action-cursor-checks.mjs
+// Run with Node's TypeScript type stripping: node --test test/action-cursor-checks.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createActionCursor } from './src/battlefield/actionCursor.ts';
-import { actionMark, groupTargets } from './src/board/targeting.ts';
+import { createActionCursor } from '../src/battlefield/actionCursor.ts';
+import { actionMark, groupTargets } from '../src/board/targeting.ts';
 
 const action = (kind, to, extra = {}) => ({ kind, from: 'a1', to, ...extra });
 

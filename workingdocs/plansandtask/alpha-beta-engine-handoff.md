@@ -9,12 +9,12 @@ or combat logic.
 
 This handoff guided the first implementation. The domain-only engine is now
 implemented under [`src/ai/`](../../src/ai/), with focused coverage in
-[`ai-checks.mjs`](../../ai-checks.mjs). It is not yet connected to an AI player
+[`ai-checks.mjs`](../../test/ai-checks.mjs). It is not yet connected to an AI player
 or UI controls; those remain outside this slice.
 
 The focused and existing game/scene checks passed (30 tests total) with
-`node --test ai-checks.mjs rpg-checks.mjs action-cursor-checks.mjs
-battlefield-checks.mjs`. `pnpm build` and `git diff --check` also passed. Vite
+`node --test test/ai-checks.mjs test/rpg-checks.mjs test/action-cursor-checks.mjs
+test/battlefield-checks.mjs`. `pnpm build` and `git diff --check` also passed. Vite
 reported its existing greater-than-500-kB chunk advisory.
 
 The current game is a two-sided, turn-based RPG chess game with custom actions,

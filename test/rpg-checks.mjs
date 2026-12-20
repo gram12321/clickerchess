@@ -1,7 +1,7 @@
-// Run with a Node version that supports TypeScript type stripping: node --test rpg-checks.mjs
+// Run with a Node version that supports TypeScript type stripping: node --test test/rpg-checks.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, createInitialGame, defaultSetup, getLegalActions } from './src/game/rpg.ts';
+import { applyAction, createInitialGame, defaultSetup, getLegalActions } from '../src/game/rpg.ts';
 
 const initial = createInitialGame();
 const unit = (square, changes = {}) => ({ ...initial.board[square], ...changes });

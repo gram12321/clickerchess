@@ -1,10 +1,10 @@
-import './node-pawn-images.mjs';
+import '../node-pawn-images.mjs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createPawn, animatePawn } from './src/characters/pawn.ts';
-import { clips } from './src/characters/pawnClips.ts';
+import { createPawn, animatePawn } from '../src/characters/pawn.ts';
+import { clips } from '../src/characters/pawnClips.ts';
 
 for (const color of ['white', 'black']) {
   const pawn = createPawn({ color, type: 'pawn' });

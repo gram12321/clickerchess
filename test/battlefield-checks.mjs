@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group } from 'three';
-import { createPiecePool } from './src/battlefield/piecePool.ts';
-import { miniatureLimbs } from './src/characters/characters3d.ts';
+import { createPiecePool } from '../src/battlefield/piecePool.ts';
+import { miniatureLimbs } from '../src/characters/characters3d.ts';
 
 test('reuse restores pose, isolates factions and roles, and disposes idle models once', () => {
   const pieces = new Group();
