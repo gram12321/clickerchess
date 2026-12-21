@@ -5,6 +5,11 @@ import { PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, SLIDING_MAX_DISTANCE } from '
 
 export const WIN_SCORE = 1_000_000;
 const MOBILITY_WEIGHT = 2;
+// Conservative estimates of ability potential beyond the search horizon.
+// The queen's built-in ranged ability is already included in its base value.
+const RANGED_ABILITY_BONUS = 0.1;
+const CRITICAL_ABILITY_BONUS = 0.05;
+const EVADE_ABILITY_BONUS = 0.05;
 // Keep heuristic positions well below terminal wins, even at maximum upgrades.
 const MAX_HEURISTIC_SCORE = WIN_SCORE / 4;
 
@@ -37,12 +42,15 @@ function materialScore(game: Game, perspective: Color): number {
       ? (unit.rangedDamage / RANGED_DAMAGE - 1) * 0.3
         + (Math.min(unit.range, SLIDING_MAX_DISTANCE) - RANGED_RANGE) * 0.1
       : 0;
+    const abilityBonus = (unit.ranged && (unit.type === 'bishop' || unit.type === 'rook') ? RANGED_ABILITY_BONUS : 0)
+      + (unit.doubleDamage && unit.type === 'knight' ? CRITICAL_ABILITY_BONUS : 0)
+      + (unit.evade && unit.type === 'king' ? EVADE_ABILITY_BONUS : 0);
     // A surviving unit retains its full offensive capability: early damage is
     // worth less, while the full unit value is still bounded at 100%.
     const healthRatio = unit.hp / unit.maxHp;
     const healthValue = 1 - (1 - healthRatio) ** 2;
     const value = PIECE_VALUES[unit.type] * healthValue
-      * (1 + healthBonus + meleeBonus + rangedBonus);
+      * (1 + healthBonus + meleeBonus + rangedBonus + abilityBonus);
     score += unit.color === perspective ? value : -value;
   }
   return score;

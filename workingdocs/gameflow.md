@@ -92,7 +92,7 @@ buttons.
 The evaluation panel analyzes the current game in a background worker; a
 vertical rail beside the 3D battlefield visualizes the same current-position
 evaluation. The bounded Alpha-Beta search uses a White-relative heuristic:
-positive scores favor White and negative scores favor Black. Its material heuristic accounts for upgraded HP, damage and useful ranged reach as well as remaining health; its weights are estimates, not direct conversions from combat stats. See
+positive scores favor White and negative scores favor Black. Its material heuristic accounts for upgraded HP, damage, useful ranged reach, optional abilities and remaining health; its weights are estimates, not direct conversions from combat stats. The queen's base value includes its built-in ranged ability. See
 [centipawn](CONTEXT.md) for the score units. The rail is not a win probability,
 and this RPG-specific estimate is not a Stockfish evaluation. The panel reports
 search depth and, when applicable, that the node limit was reached or no search
