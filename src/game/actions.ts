@@ -133,6 +133,8 @@ export function getCheckResponse(game: Game, from?: string): { mode: 'none' | 'd
       }
       if (after.some(now => now.lethal && !before.some(old => old.lethal && old.id === now.id))) return false;
       if (compareThreats(after, before) > 0) return false;
+      if (actor?.type === 'king' && action.kind === 'move' && before.length) return compareThreats(after, before) < 0;
+      if (actor?.type === 'king' && action.kind === 'melee' && before.some(threat => threat.id === target?.id && threat.kind === 'melee')) return true;
       if (!before.length) return !after.length;
       return [...originalCheckers].some(id => !after.some(now => now.id === id && (priority === 'lethal' ? now.lethal : priority === 'melee' ? now.kind === 'melee' : true)));
     });

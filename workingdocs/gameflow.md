@@ -77,15 +77,18 @@ Direct unobstructed attacks threaten the King. Legal replies must remove at
 least one existing threat, prioritizing guaranteed lethal attacks, then melee,
 then ranged. They may not introduce a new lethal threat or increase the highest
 threat category or replace a melee threat with a more damaging melee threat.
-Normally a safe King may not be placed in check. Kings may approach and attack
-each other in melee, but this exception does not excuse other checks. A ranged
-attack against an evade-enabled King is not guaranteed lethal. A defensive
-action must meet the rule for every possible random outcome. If no such action
-exists, the player must attack a checking piece if possible, even if it survives.
-If no checking piece can be attacked, any otherwise valid action is allowed.
-These fallbacks apply to lethal and nonlethal checks; the opposing player must
-still attack and defeat the King to win. Check status and rejected destinations
-are reported in the battle interface.
+A King move must reduce the threat severity; it cannot move into an equal or
+more severe threat. The King may melee-retaliate against a checking melee unit
+even if that unit survives and continues to threaten it; this option is allowed
+alongside other defenses. Normally a safe King may not be placed in check. Kings
+may approach and attack each other in melee, but this exception does not excuse
+other checks. A ranged attack against an evade-enabled King is not guaranteed
+lethal. A defensive action must meet the rule for every possible random outcome.
+If no defense or King retaliation exists, the player must attack a checking
+piece if possible, even if it survives. If no checking piece can be attacked,
+any otherwise valid action is allowed. These fallbacks apply to lethal and
+nonlethal checks; the opposing player must still attack and defeat the King to
+win. Check status and rejected destinations are reported in the battle interface.
 
 Castling retains starting-position, unmoved-piece and empty-path requirements;
 its resulting position must meet the King-safety rule, but the traversed square

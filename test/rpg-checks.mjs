@@ -67,6 +67,29 @@ test('check requires a reply and prevents exposing a more damaging attacker', ()
   assert.equal(has(escalation, 'melee', 'd1', 'd2'), false);
 });
 
+test('King cannot move from a nonlethal melee check into an equally severe check', () => {
+  const state = game({
+    e1: unit('e1'),
+    h8: unit('e8'),
+    d2: unit('d7'),
+    g2: unit('a7'),
+  });
+  assert.equal(has(state, 'move', 'e1', 'f1'), false);
+  assert.equal(has(state, 'move', 'e1', 'd1'), true);
+});
+
+test('King may retaliate against a melee checker even when it survives, alongside a block', () => {
+  const state = game({
+    e1: unit('e1'),
+    h8: unit('e8'),
+    d2: unit('d7', { hp: 500, maxHp: 500 }),
+  });
+  assert.equal(has(state, 'move', 'e1', 'd1'), true);
+  assert.equal(has(state, 'melee', 'e1', 'd2'), true);
+  const next = act(state, 'melee', 'e1', 'd2');
+  assert.equal(next.board.d2.hp, 200);
+});
+
 test('one of multiple checks may be removed, but a new lethal threat is forbidden', () => {
   const state = game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') });
   assert.equal(has(state, 'melee', 'd1', 'd2'), true);
