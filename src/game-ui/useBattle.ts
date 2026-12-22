@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { groupTargets, type ActionMode, type Targets } from '../board/targeting';
 import { applyAction, createInitialGame, getLegalActions, getPseudoLegalActions, resignGame, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
-import { startAiTurn } from './aiTurn';
+import { startAiTurn } from '../ai/aiTurn';
 import type { SearchOptions } from '../ai/search.ts';
 
 const offsets: Partial<Record<string, [number, number]>> = {

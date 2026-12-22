@@ -7,16 +7,13 @@ import { SETUP_UPGRADES, PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, MAX_STAT, STA
 import './statUpgrades.css';
 import { NpcSelection } from './Ranking';
 import { NPCS, type Participant, type MatchRecord } from '../ranking/domain';
+import type { AiOptions, GameMode, HumanColor } from '../app/battleConfig';
 
 const pieceTypes: PieceType[] = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 type StatKey = 'hp' | 'melee' | 'ranged' | 'range';
 const statLabels: Record<StatKey, string> = { hp: 'Max HP', melee: 'Melee damage', ranged: 'Ranged damage', range: 'Range' };
 
 const upgradeIcons = { bishopRanged: 'ranged', rookRanged: 'ranged', kingEvade: 'evade', knightDoubleDamage: 'hit' } as const;
-
-export type GameMode = 'two-player' | 'computer' | 'ranked';
-export type HumanColor = 'white' | 'black';
-export type AiOptions = { maxDepth: number; maxTimeMs: number };
 
 type AiDifficulty = 'easy' | 'medium' | 'hard' | 'custom';
 const AI_DIFFICULTIES: Record<Exclude<AiDifficulty, 'custom'>, { label: string; description: string; options: AiOptions }> = {

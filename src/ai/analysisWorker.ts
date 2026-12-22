@@ -1,11 +1,11 @@
-﻿import type { AnalysisResult } from '../ai/analysis.ts';
-import type { Game } from '../game/types.ts';
-import type { SearchOptions } from '../ai/search.ts';
+import type { AnalysisResult } from './analysis.ts';
+import type { Action, Game } from '../game/types.ts';
+export type AnalysisOptions = { maxDepth: number; maxTimeMs: number; continueAfterTime: boolean; maxLines: number };
 
 export type CompletedAnalysis = { status: 'ready'; result: AnalysisResult; searching: boolean } | { status: 'error' };
 
 /** Start one isolated search; cleanup prevents an obsolete result from publishing. */
-export function startAnalysis(game: Game, options: Required<Pick<SearchOptions, 'maxDepth' | 'maxTimeMs'>> & { continueAfterTime: boolean; maxLines: number }, createWorker: () => Worker, onComplete: (result: CompletedAnalysis) => void): () => void {
+export function startAnalysis(game: Game, options: AnalysisOptions & { startDepth?: number; preferredActions?: Action[] }, createWorker: () => Worker, onComplete: (result: CompletedAnalysis) => void): () => void {
   let active = true;
   let worker: Worker | undefined;
   const stop = () => {

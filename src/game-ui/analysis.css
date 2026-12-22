@@ -8,6 +8,7 @@
 .analysis-line-heading strong { flex: 1 1 8rem; font-weight: 600; overflow-wrap: anywhere; }
 .analysis-rank { display: inline-grid; flex: none; width: 1.25rem; height: 1.25rem; place-items: center; border: 1px solid #d5bd8066; border-radius: 50%; color: #e7cd92; font-size: .68rem; }
 .analysis-score { color: #f1d795; font-weight: 700; font-variant-numeric: tabular-nums; }
+.analysis-depth { display: inline-block; margin: .35rem 0 0 .55rem; color: #cbd1c0; font-size: .68rem; }
 .analysis-continuation { display: grid; gap: .3rem; margin: .45rem 0 0 .57rem; padding: 0 0 0 1rem; border-left: 1px solid #d5bd8066; list-style: none; color: #cbd1c0; font-size: .73rem; line-height: 1.4; }
 .analysis-continuation li { position: relative; overflow-wrap: anywhere; }
 .analysis-continuation li::before { position: absolute; top: .65em; left: -1rem; width: .65rem; border-top: 1px solid #d5bd8066; content: ''; }

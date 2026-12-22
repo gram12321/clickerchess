@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { defaultSetup, type Setup } from '../game/rpg';
-import type { AiOptions, GameMode, HumanColor } from '../game-ui/SetupScreen';
+import type { AiOptions, GameMode, HumanColor } from './battleConfig';
 import { NPCS, type MatchResult, type MatchStart } from '../ranking/domain';
 import { abandonRankedMatch, beginRankedMatch, finishRankedMatch, loadRanking, type RankingData } from '../ranking/rankingStorage';
 import { createPlayer, loadPlayers, signInPlayer, signOutPlayer, type PlayerData } from '../player/playerStorage';

@@ -1,7 +1,7 @@
-import type { SearchResult } from '../ai/search.ts';
+import type { SearchResult } from './search.ts';
 import { applyAction, resignGame } from '../game/rpg.ts';
 import type { Game } from '../game/types.ts';
-import type { SearchOptions } from '../ai/search.ts';
+import type { SearchOptions } from './search.ts';
 
 /** Run one search. The returned cleanup prevents obsolete workers publishing. */
 export function startAiTurn(

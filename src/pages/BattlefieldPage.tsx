@@ -1,5 +1,5 @@
 import { BattleScreen } from '../game-ui/BattleScreen';
-import type { AiOptions, GameMode, HumanColor } from '../game-ui/SetupScreen';
+import type { AiOptions, GameMode, HumanColor } from '../app/battleConfig';
 import type { MatchResult, MatchStart } from '../ranking/domain';
 import type { Setup } from '../game/rpg';
 

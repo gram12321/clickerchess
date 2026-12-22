@@ -25,7 +25,7 @@ when the preferred port is occupied; use the URL printed in the terminal.
 
 ## Game and scene checks
 
-With Node.js 26.15.0, run `node --test test/ai-checks.mjs test/ai-turn-checks.mjs test/analysis-checks.mjs test/analysis-worker-checks.mjs test/rpg-checks.mjs test/action-cursor-checks.mjs test/battlefield-checks.mjs`
+With Node.js 26.15.0, run `node --test test/ai-checks.mjs test/ai-turn-checks.mjs test/analysis-checks.mjs test/analysis-worker-checks.mjs test/analysis-cache-checks.mjs test/analysis-progress-checks.mjs test/rpg-checks.mjs test/action-cursor-checks.mjs test/battlefield-checks.mjs`
 from the repository root to check AI search and turn handling, game
 rules, shared targeting and scene-local model reuse. These checks do not
 replace browser or WebGL interaction testing.

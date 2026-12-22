@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startAiTurn } from '../src/game-ui/aiTurn.ts';
+import { startAiTurn } from '../src/ai/aiTurn.ts';
 import { createInitialGame, getLegalActions } from '../src/game/rpg.ts';
 
 function fixture() {

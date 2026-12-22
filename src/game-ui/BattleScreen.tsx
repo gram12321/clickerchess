@@ -11,7 +11,7 @@ import { EvaluationRail } from './EvaluationCard';
 import { AnalysisPanel } from './AnalysisPanel';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
-import type { AiOptions, HumanColor } from './SetupScreen';
+import type { AiOptions, HumanColor } from '../app/battleConfig';
 import { useEffect, useRef } from 'react';
 import type { MatchResult } from '../ranking/domain';
 

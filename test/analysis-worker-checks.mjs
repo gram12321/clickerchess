@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialGame } from '../src/game/rpg.ts';
-import { startAnalysis } from '../src/game-ui/analysisWorker.ts';
+import { startAnalysis } from '../src/ai/analysisWorker.ts';
 
 function fixture() {
   const game = createInitialGame();

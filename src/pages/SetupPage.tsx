@@ -1,4 +1,5 @@
-import { SetupScreen, type AiOptions, type GameMode, type HumanColor } from '../game-ui/SetupScreen';
+import { SetupScreen } from '../game-ui/SetupScreen';
+import type { AiOptions, GameMode, HumanColor } from '../app/battleConfig';
 import type { Setup } from '../game/rpg';
 import type { MatchRecord, Participant } from '../ranking/domain';
 

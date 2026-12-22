@@ -140,12 +140,23 @@ depth completed. A winning line is a search prediction, not a finished game;
 once the current result is ready, completed games show their actual outcome.
 
 The optional Engine analysis card searches the current position in a separate
-background worker and ranks up to three actions for the side to act. Each
+background worker and ranks a selectable number of actions for the side to act
+(one by default, with 2, 3, 5, 8, and 10 also available). Each
 choice shows a White-relative estimate and the best continuation found, up to
-three plies. Rankings use the last fully completed depth; the card reports a
-search limit if reached. Probabilistic attacks are scored using all possible
-outcomes and their probabilities, while the displayed continuation follows
+the selected depth. Rankings use the last fully completed depth; the card reports
+a search limit if reached. Individual deeper continuations can appear as soon as
+their root action is searched; compact depth labels distinguish these from the
+ranking and scores at the last fully completed depth. Probabilistic
+attacks are scored using all possible outcomes and their probabilities, while the displayed continuation follows
 the most likely outcome. Closing analysis or changing positions cancels its search.
+Completed results are retained in a bounded in-memory cache during the page
+session, including safely reusable continuations for reached positions. A
+matching result remains visible while further analysis runs; deeper requests
+skip completed depth iterations when enough lines are available. A search
+retains its requested top lines; requesting more lines can require another
+search, while requesting fewer can reuse the existing results. Results are
+not saved across page reloads, and positions without a reusable result are
+searched normally.
 Depth and time limits are adjustable. The optional keep-searching setting lets
 analysis continue beyond its time budget up to the selected depth or worker
 safety cap. Computer search depth and time budget are selected during setup.
