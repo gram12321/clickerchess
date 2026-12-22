@@ -12,6 +12,7 @@ configured; no supported-browser matrix has been established.
 | Command | Purpose | Verification |
 |---|---|---|
 | `pnpm dev` | Start the Vite development server | Verified; the browser rendered the 3D battlefield and 2D board |
+| `pnpm start` | Start the Vite development server, allowing another instance | Verified with an occupied port |
 | `pnpm typecheck` | Run the TypeScript compiler without emitting files | Verified successfully |
 | `pnpm build` | Type-check and create the production browser bundle | Verified successfully |
 | `pnpm preview` | Serve the built production bundle locally | Configured; not run in this task |
@@ -19,6 +20,8 @@ configured; no supported-browser matrix has been established.
 Run the development server from the repository root. Script definitions and
 dependency ranges are maintained in [package.json](../package.json), with
 resolved versions in [pnpm-lock.yaml](../pnpm-lock.yaml).
+`pnpm start` bypasses Vite's duplicate-process lock and tries the next port
+when the preferred port is occupied; use the URL printed in the terminal.
 
 ## Game and scene checks
 

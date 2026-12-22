@@ -48,9 +48,21 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
   const checks = game.status === 'playing' ? getCheckThreats(game) : [];
   const checkResponse = checks.length ? getCheckResponse(game).mode : 'none';
   return <main className="app battle-app">
-    <header className="page-header">
-      <p className="eyebrow">ClickerChess</p>
-      <h1>Chess battlefield</h1>
+    <header className="page-header battle-header">
+      <div className="battle-header-title"><p className="eyebrow">ClickerChess</p><h1>Chess battlefield</h1></div>
+      <button className="action-button" type="button" onClick={onNewGame}>
+        <ActionArt name="newGame" />New game
+      </button>
+    </header>
+    <div className="battle-workspace">
+      <div className="battlefield-layout">
+        <Battlefield3D
+          game={game} selected={selected} targets={targets} targetsFor={targetsFor}
+          interactionEnabled={humanTurn && !pending.length && game.status === 'playing'}
+          onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
+          evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
+        />
+        <div className="battle-status">
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
       {checks.length > 0 && <p className="check-warning" role="status" aria-live="polite">
         Check — {checks.some(threat => threat.lethal) ? 'lethal threat' : checks.some(threat => threat.kind === 'melee') ? 'melee threat' : 'ranged threat'} from {[...new Set(checks.map(threat => threat.square))].join(', ')}. {checkResponse === 'attack' ? 'No defense is available; attack a checking piece.' : checkResponse === 'any' ? 'No defense or attack on a checker is available; choose any available action.' : 'Choose a legal response.'}
@@ -61,15 +73,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
         {aiStatus === 'unsupported' && 'The computer cannot evaluate this position. Start a new game or try again.'}
         {aiStatus === 'error' && <>The computer could not choose an action. <button type="button" onClick={retryAi}>Try again</button></>}
       </div>}
-    </header>
-    <div className="battle-workspace">
-      <div className="battlefield-layout">
-        <Battlefield3D
-          game={game} selected={selected} targets={targets} targetsFor={targetsFor}
-          interactionEnabled={humanTurn && !pending.length && game.status === 'playing'}
-          onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
-          evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
-        />
+        </div>
       {!!pending.length && <section className="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
         <p className="promotion-kicker"><ActionArt name="promotion" /> ASCENSION</p><h2 id="promotion-title">Choose your champion</h2><p>Your pawn has reached the far rank.</p>
         <div className="promotion-choices">{PROMOTIONS.map((promotion, index) => {
@@ -90,9 +94,6 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>
-            <button className="action-button" type="button" onClick={onNewGame}>
-              <ActionArt name="newGame" />New game
-            </button>
           </div>
           <p className="card-hint">On your turn, inspect a unit and select a highlighted square. Auto chooses an available action; the controls can override it.</p>
           {blockedTargets.size > 0 && <p className="check-blocked-summary">King safety blocks {selected} to {Array.from(blockedTargets).sort().join(', ')} in {mode} mode.</p>}

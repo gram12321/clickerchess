@@ -306,3 +306,29 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
 .log-actor { text-transform: capitalize; color: #ffebbf; }
 .route { font-variant-numeric: tabular-nums; }
 .combat-result { margin-top: .25rem; gap: .15rem .5rem; }
+/* Compact battle header and turn indicator. */
+.battle-app { gap: .75rem; padding-top: .75rem; }
+.battle-header { display: flex; width: min(100%, 1500px); align-items: center; justify-content: space-between; gap: 1rem; text-align: left; }
+.battle-header-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; }
+.battle-header-title .eyebrow { margin: 0; }
+.battle-header-title h1 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.battle-status { text-align: center; }
+.battle-status .subtitle { margin: .5rem 0; }
+@media (max-width: 560px) {
+  .battle-header-title { display: block; }
+  .battle-header-title .eyebrow { margin-bottom: .25rem; }
+}
+.ai-difficulty { margin: 1rem 0; padding: 1rem; border: 1px solid #b5a07855; border-radius: 6px; background: #111b1680; }
+.ai-difficulty > h3 { margin: 0 0 .65rem; color: #f6ecd7; font-size: 1.15rem; }
+.difficulty-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; }
+.difficulty-option { display: grid; justify-items: start; gap: .3rem; text-align: left; }
+.difficulty-option strong { color: inherit; }
+.difficulty-option span { color: #c5cab9; font-size: .73rem; font-weight: 400; line-height: 1.35; }
+.difficulty-option[aria-pressed="true"] { background: #d6bb79; color: #172219; }
+.difficulty-option[aria-pressed="true"] span { color: #263126; }
+.advanced-ai-settings { margin-top: .75rem; color: #e6d09b; font-size: .8rem; }
+.advanced-ai-settings summary { width: fit-content; cursor: pointer; }
+.advanced-ai-settings summary:focus-visible { outline: 2px solid #f5dfa4; outline-offset: 3px; }
+.advanced-ai-settings .search-options { margin-top: .55rem; }
+@media (max-width: 560px) { .difficulty-options { grid-template-columns: 1fr; } }
+.custom-difficulty-note { margin: .55rem 0 0; color: #e6d09b; font-size: .75rem; }
