@@ -49,6 +49,11 @@ export function presentEvaluation(game: Game, result: SearchResult): EvaluationD
 
   const whiteScore = game.turn === 'white' ? result.score : -result.score;
   const absoluteScore = Math.abs(result.score);
+  // A probability-weighted possible win is neither a forced win nor a
+  // meaningful pawn-scale score.
+  if (absoluteScore >= WIN_SCORE / 100 && absoluteScore < WIN_SCORE - result.depth) {
+    return { kind: 'score', label: `${whiteScore > 0 ? 'White' : 'Black'} favored (chance)`, detail: depthDetail(result), whiteShare: whiteScore > 0 ? 0.9 : 0.1 };
+  }
   // A searched terminal score is the win sentinel adjusted by at most depth
   // plies; unlike a finished game it describes a line found by the search.
   if (result.depth > 0 && absoluteScore >= WIN_SCORE - result.depth && absoluteScore <= WIN_SCORE) {

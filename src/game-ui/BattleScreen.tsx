@@ -45,7 +45,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, o
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
     selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi, resign,
   } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions);
-  const evaluations = usePositionEvaluations(positions);
+  const { evaluations, acceptAnalysis } = usePositionEvaluations(positions);
   const evaluation = evaluations[positions.length - 1];
   const checks = game.status === 'playing' ? getCheckThreats(game) : [];
   const checkResponse = checks.length ? getCheckResponse(game).mode : 'none';
@@ -95,7 +95,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, o
         <div className="battle-card evaluation-history-card">
           <BattleLogs history={game.history} positions={positions} evaluations={evaluations} />
         </div>
-        <AnalysisPanel game={game} />
+        <AnalysisPanel game={game} onResult={acceptAnalysis} />
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>

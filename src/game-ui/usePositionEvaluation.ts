@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AnalysisResult } from '../ai/analysis.ts';
 import type { SearchResult } from '../ai/search.ts';
 import type { Game } from '../game/types.ts';
 
@@ -11,14 +12,36 @@ type CompletedEvaluation = Exclude<PositionEvaluation, { status: 'pending' }>;
 const pending: PositionEvaluation = { status: 'pending' };
 
 /** Evaluate current and earlier positions without blocking the render thread. */
-export function usePositionEvaluations(positions: readonly Game[]): PositionEvaluation[] {
+export function usePositionEvaluations(positions: readonly Game[]) {
   const [finished, setFinished] = useState<ReadonlyMap<Game, CompletedEvaluation>>(() => new Map());
+  const [workerFinished, setWorkerFinished] = useState<ReadonlySet<Game>>(() => new Set());
+  const positionsRef = useRef(positions);
+  positionsRef.current = positions;
+
+  // Only fully ranked results for this exact position are eligible.
+  const acceptAnalysis = useCallback((game: Game, analysis: AnalysisResult) => {
+    const best = analysis.lines[0];
+    if (!best || analysis.depth < 1 || !positionsRef.current.includes(game)) return;
+    const result: SearchResult = {
+      status: analysis.status, score: best.score, action: best.action,
+      principalVariation: best.principalVariation, depth: analysis.depth,
+      nodes: analysis.nodes, elapsedMs: analysis.elapsedMs, limitReason: analysis.limitReason,
+    };
+    setFinished(previous => {
+      const current = previous.get(game);
+      if (current?.status === 'ready' && (current.result.depth > result.depth ||
+        (current.result.depth === result.depth && current.result.score === result.score))) return previous;
+      return new Map(previous).set(game, { status: 'ready', result });
+    });
+  }, []);
 
   // Search the current position first, then backfill any positions interrupted
   // by a faster action. Game identity pairs each result with its exact state.
   let next: Game | undefined;
   for (let index = positions.length - 1; index >= 0; index -= 1) {
-    if (!finished.has(positions[index])) {
+    const position = positions[index];
+    const value = finished.get(position);
+    if (!workerFinished.has(position) && !(value?.status === 'ready' && value.result.depth >= 3)) {
       next = positions[index];
       break;
     }
@@ -33,7 +56,12 @@ export function usePositionEvaluations(positions: readonly Game[]): PositionEval
       if (!active) return;
       active = false;
       worker?.terminate();
-      setFinished(previous => new Map(previous).set(next, evaluation));
+      setWorkerFinished(previous => new Set(previous).add(next));
+      setFinished(previous => {
+        const existing = previous.get(next);
+        if (existing?.status === 'ready' && (evaluation.status !== 'ready' || existing.result.depth >= evaluation.result.depth)) return previous;
+        return new Map(previous).set(next, evaluation);
+      });
     };
 
     try {
@@ -57,5 +85,5 @@ export function usePositionEvaluations(positions: readonly Game[]): PositionEval
     };
   }, [next]);
 
-  return positions.map(position => finished.get(position) ?? pending);
+  return { evaluations: positions.map(position => finished.get(position) ?? pending), acceptAnalysis };
 }

@@ -1,4 +1,4 @@
-﻿# ClickerChess gameflow
+# ClickerChess gameflow
 
 The browser app opens a local two-player battlefield with default upgrades. The
 top bar routes between **New game** setup, the active **Battlefield**, and
@@ -138,15 +138,20 @@ and this RPG-specific estimate is not a Stockfish evaluation. The panel reports
 search depth and, when applicable, that the node limit was reached or no search
 depth completed. A winning line is a search prediction, not a finished game;
 once the current result is ready, completed games show their actual outcome.
+Computer move selection, position evaluation, and Engine analysis share the
+same chance-aware search core and evaluator, but have separate depth and time
+budgets. The rail shows its completed search depth. When Engine analysis has a
+deeper completed result for the same position, the rail and move history use
+that result; incomplete individual lines do not replace the ranked result.
 
 The optional Engine analysis card searches the current position in a separate
 background worker and ranks a selectable number of actions for the side to act
 (one by default, with 2, 3, 5, 8, and 10 also available). Each
 choice shows a White-relative estimate and the best continuation found, up to
-the selected depth. Rankings use the last fully completed depth; the card reports
-a search limit if reached. Individual deeper continuations can appear as soon as
-their root action is searched; compact depth labels distinguish these from the
-ranking and scores at the last fully completed depth. Probabilistic
+the selected depth. The engine retains its ranking at the last fully completed
+depth; the card reports a search limit if reached. Individual deeper continuations
+can appear as soon as their root action is searched, and each line shows its
+deepest available score. Displayed lines are sorted by those scores; this does not change the engine's completed-depth ranking. Probabilistic
 attacks are scored using all possible outcomes and their probabilities, while the displayed continuation follows
 the most likely outcome. Closing analysis or changing positions cancels its search.
 Completed results are retained in a bounded in-memory cache during the page

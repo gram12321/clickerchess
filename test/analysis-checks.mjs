@@ -141,6 +141,23 @@ test('top choice agrees with the existing engine for either side and evasion', (
   }
 });
 
+test('AI and analysis agree at equal depths in the reported position', () => {
+  let game = createInitialGame();
+  for (const [from, to] of [['e2', 'e3'], ['e7', 'e6'], ['d1', 'g4'], ['d8', 'e7'], ['g4', 'g7']]) {
+    const action = getLegalActions(game).find(candidate => candidate.from === from && candidate.to === to);
+    assert.ok(action);
+    game = applyAction(game, action, () => 1);
+  }
+  for (const depth of [2, 3]) {
+    const ai = findBestAction(game, { maxDepth: depth, maxNodes: 500000 });
+    const analysis = findTopActions(game, { maxDepth: depth, maxLines: 2, maxNodes: 500000, maxTimeMs: 120000 });
+    assert.equal(ai.depth, depth);
+    assert.equal(analysis.depth, depth);
+    assert.deepEqual(ai.action, analysis.lines[0].action);
+    assert.equal(ai.score, analysis.lines[0].score);
+  }
+});
+
 test('reusable successors agree with independent searches, including chance outcomes', () => {
   const game = position({ a1: unit('e1'), h8: unit('e8'), e2: unit('d1'), e4: unit('a7', { evade: true, hp: 1000, maxHp: 1000 }) });
   const result = findTopActions(game, { maxDepth: 2, maxLines: 20, maxNodes: 200000 });
