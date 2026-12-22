@@ -37,6 +37,7 @@ export type Game = {
   turn: Color;
   status: 'playing' | 'won' | 'draw';
   winner?: Color;
+  endReason?: 'king-defeated' | 'resignation';
   history: ActionRecord[];
   setup: Setup;
   enPassant?: { target: string; pawn: string };

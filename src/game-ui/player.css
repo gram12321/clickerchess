@@ -1,0 +1,8 @@
+.player-page { min-height: calc(100vh - 4.5rem); align-items: center; justify-content: center; padding-top: clamp(2rem, 8vh, 6rem); }
+.player-panel { width: min(100%, 34rem); }
+.player-panel h2 { margin-top: 0; }
+.saved-players, .create-player { display: grid; gap: .75rem; margin: 1.25rem 0 0; padding: 1rem; border: 1px solid #b5a07866; border-radius: 6px; }
+.saved-players legend { padding: 0 .35rem; }
+.create-player label { color: #f1dfb6; }
+.create-player input { min-width: 0; padding: .65rem .75rem; border: 1px solid #b5a07899; border-radius: 4px; background: #101914; color: #f6ecd7; font: inherit; }
+.player-panel :focus-visible { outline: 2px solid #f5dfa4; outline-offset: 3px; }

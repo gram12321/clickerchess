@@ -1,14 +1,54 @@
 ﻿# ClickerChess gameflow
 
-The browser app begins with setup for a local two-player game or a game against
-the computer. In computer mode the human plays White and the computer plays
-Black. Each side can
-independently enable Bishop ranged attacks, Rook ranged attacks, and the King's
-10% ranged-evade ability and a Knight 20% double-melee-damage upgrade. Choices
-apply to all matching units for that side,
-including promoted units, and are reset when starting a new setup. Each side can also set stat upgrade levels per piece type: each level adds 0.1 maximum HP, melee damage or ranged damage, or one square of ranged attack range. Maximum HP and damage stats are capped at 99; range is limited in practice by the board and blocking. All matching units benefit, and promoted units receive their destination type's upgrades at full health. Ranged stat upgrades do not grant the ranged ability; disabling that ability retains its configured levels during setup. The game
-starts in the normal chess position with White to act. There is no separate
-standard-chess mode.
+The browser app opens a local two-player battlefield with default upgrades. The
+top bar routes between **New game** setup, the active **Battlefield**, and
+**Ranking** standings and match histories. Moving between pages keeps an
+in-progress battlefield in memory; starting a game from setup replaces it.
+**New game** opens setup, where players can choose an unranked two-player game, an
+unranked computer game, or a ranked NPC opponent. In either computer mode the
+human may choose White or Black. Unranked setup allows each side to independently
+enable Bishop and Rook ranged attacks, the King's 10% ranged-evade ability,
+and a Knight 20% double-melee-damage upgrade. Choices apply to all matching
+units for that side, including promoted units, and reset when a new setup opens.
+Each side can also set stat upgrade levels per piece type: each level adds 0.1
+maximum HP, melee damage or ranged damage, or one square of ranged attack range.
+Maximum HP and damage stats are capped at 99; range is limited in practice by
+the board and blocking. All matching units benefit, and promoted units receive
+their destination type's upgrades at full health. Ranged stat upgrades do not
+grant the ranged ability; disabling that ability retains its configured levels
+during setup. Ranked matches use default upgrades on both sides and the selected
+NPC's search settings. A game starts in the normal chess position with White to
+act. There is no separate standard-chess mode.
+
+## Local players and rankings
+
+Players create a local profile by providing a name. There is no password or
+security check. The selected player remains signed in across reloads until they
+log out. After logout, the player chooser offers previously created local
+players or creation of another one. Casual two-player and computer games remain
+available without signing in; ranked NPC matches require a selected player.
+
+Ranked play matches the signed-in human against a named NPC. A human appears in
+the standings only after completing their first ranked match; their initial
+rating is 1000. Each NPC has a seeded starting rating and search limits. The
+leaderboard and per-participant histories show wins, losses and draws.
+Completed ranked games update both ratings using an Elo-style, zero-sum transfer
+based on pre-match ratings; draws are included. Match histories retain each
+opponent's name and rating at the start of that game, rather than substituting
+their current rating.
+Two-human games and the custom computer mode do not change rankings. Choosing an
+NPC does not change the separate Engine analysis controls.
+
+Player profiles, rankings and completed match histories are stored in the
+game-wide local IndexedDB database. Existing ranking data is migrated from the
+previous ranking database without dropping completed history. A
+ranked match also requires Web Locks to prevent concurrent ranked games across
+tabs; the interface reports storage and save errors. An unfinished game is held
+in memory: starting a new game or reloading abandons it without a rated result.
+A completed result is recorded once; a failed save can be retried while the
+battle remains open. Browser data deletion removes locally stored progress.
+
+## Battle rules
 
 The computer searches on its turn in a background worker; the player cannot
 act until the reply is applied. Search models a ranged attack against an
@@ -128,5 +168,6 @@ pointer. At default zoom the camera adjusts its distance during rotation to
 fit the coordinate rail. The intended eventual visual direction is 3D-only, with an accessible
 interaction and failure path still needed.
 
-The game is held in memory; reloading returns to setup. No save system,
-persistent progression or broader clicker loop is implemented.
+The active battlefield is held in memory; reloading opens a fresh default two-player
+battle. Rankings are persisted as described above; saving and resuming an
+in-progress battle and a broader clicker loop are not implemented.

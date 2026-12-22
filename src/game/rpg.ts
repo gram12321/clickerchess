@@ -97,6 +97,7 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     turn: opposite(game.turn),
     status: defeatedKing ? 'won' : 'playing',
     winner: defeatedKing ? game.turn : undefined,
+    endReason: defeatedKing ? 'king-defeated' : undefined,
     history: [...game.history, { ...action, actor: attacker.type, color: game.turn, description, events }],
     enPassant,
     positionCounts: { ...game.positionCounts },
@@ -108,4 +109,9 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     if (next.positionCounts[key] >= REPETITION_DRAW_COUNT || !hasLegalAction(next)) next.status = 'draw';
   }
   return next;
+}
+
+export function resignGame(game: Game, color: Game['turn']): Game {
+  if (game.status !== 'playing') return game;
+  return { ...game, status: 'won', winner: color === 'white' ? 'black' : 'white', endReason: 'resignation' };
 }

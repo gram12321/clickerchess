@@ -1,0 +1,22 @@
+﻿.npc-selection, .ranking-board { min-width: 0; margin: 1rem 0; padding: 1rem; border: 1px solid #b5a07866; border-radius: 6px; background: #111b1680; }
+.npc-selection legend { color: #f1dfb6; }
+.npc-selection > p, .ranking-muted { color: #c5cab9; font-size: .78rem; line-height: 1.5; }
+.npc-list, .ranking-histories { display: grid; gap: .5rem; }
+.npc-option { display: flex; align-items: flex-start; gap: .55rem; padding: .7rem; border: 1px solid #b5a07855; border-radius: 5px; cursor: pointer; }
+.npc-option:has(input:checked) { border-color: #e4c67f; background: #c5a36620; }
+.npc-option input { margin-top: .2rem; accent-color: #d6bb79; }
+.npc-option-content { display: grid; flex: 1; min-width: 0; gap: .25rem; font-size: .82rem; line-height: 1.4; }
+.npc-option-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .75rem; color: #f1dfb6; }
+.ranking-board h2, .ranking-board h3 { margin: 0; color: #f6ecd7; font-family: Georgia, serif; font-weight: 400; }
+.ranking-board h3 { margin-top: 1rem; font-size: 1rem; }
+.ranking-table-wrap { overflow-x: auto; }
+.ranking-table { width: 100%; border-collapse: collapse; font-size: .8rem; text-align: left; }
+.ranking-table th, .ranking-table td { padding: .5rem .4rem; border-bottom: 1px solid #d3c09a30; }
+.ranking-table thead { color: #d7bc7a; }
+.ranking-table tbody th { color: #f1dfb6; font-weight: 600; }
+.ranking-person { border-bottom: 1px solid #d3c09a30; padding: .55rem 0; font-size: .82rem; }
+.ranking-person summary { cursor: pointer; color: #f1dfb6; }
+.ranking-history { display: grid; gap: .45rem; margin: .6rem 0; padding-left: 1.4rem; }
+.ranking-history li { line-height: 1.45; }
+.ranking-history time, .ranking-change { display: inline-block; margin-left: .5rem; color: #d7bc7a; font-size: .75rem; }
+.npc-selection :focus-visible, .ranking-board :focus-visible { outline: 2px solid #f5dfa4; outline-offset: 3px; }

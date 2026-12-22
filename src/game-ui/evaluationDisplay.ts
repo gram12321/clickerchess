@@ -32,7 +32,7 @@ export function presentEvaluation(game: Game, result: SearchResult): EvaluationD
     return {
       kind: 'terminal',
       label: game.winner === 'white' ? 'White wins' : 'Black wins',
-      detail: 'Game over',
+      detail: game.endReason === 'resignation' ? 'Resignation' : 'King defeated',
       whiteShare: game.winner === 'white' ? 1 : 0,
     };
   }

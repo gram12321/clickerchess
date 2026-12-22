@@ -6,6 +6,9 @@ import { evaluatePosition, WIN_SCORE } from './evaluate.ts';
 
 const DEFAULT_MAX_DEPTH = 3;
 const DEFAULT_MAX_NODES = 20_000;
+const MEANINGFUL_MOVE_SCORE_WINDOW = 200;
+const MIN_MEANINGFUL_MOVES_TO_RESIGN = 3;
+const MIN_FORCED_LOSS_SHARE_TO_RESIGN = 2 / 3;
 const RANDOMNESS_BOUNDARY_ERROR = new Error('Random action outcome reached during deterministic search.');
 
 export type SearchOptions = {
@@ -24,6 +27,7 @@ export type SearchResult = {
   nodes: number;
   elapsedMs: number;
   principalVariation: Action[];
+  resign?: boolean;
   reason?: 'random-evasion';
   limitReason?: 'time' | 'nodes';
 };
@@ -148,6 +152,29 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     return { score: bestScore, principalVariation: bestLine };
   };
 
+  function forcedLossAcrossMeaningfulMoves(depth: number): boolean {
+    const scores: number[] = [];
+    for (const action of rootActions) {
+      let score: number;
+      if (hasRandomOutcome(game, action)) {
+        const outcomes = outcomeRolls(game, action).map(({ probability, roll }) => ({
+          probability,
+          score: search(applyAction(game, action, () => roll), depth - 1, -Infinity, Infinity, 1).score,
+        }));
+        score = outcomes.reduce((total, outcome) => total + outcome.probability * outcome.score, 0);
+      } else {
+        const next = applyAction(game, action, () => { throw RANDOMNESS_BOUNDARY_ERROR; });
+        score = search(next, depth - 1, -Infinity, Infinity, 1).score;
+      }
+      scores.push(score);
+    }
+    const bestScore = Math.max(...scores);
+    const meaningfulScores = scores.filter(score => bestScore - score <= MEANINGFUL_MOVE_SCORE_WINDOW);
+    if (meaningfulScores.length < MIN_MEANINGFUL_MOVES_TO_RESIGN) return false;
+    const forcedLosses = meaningfulScores.filter(score => score <= -WIN_SCORE / 2).length;
+    return forcedLosses / meaningfulScores.length >= MIN_FORCED_LOSS_SHARE_TO_RESIGN;
+  }
+
   for (let depth = 1; depth <= maxDepth; depth += 1) {
     try {
       best = search(game, depth, -Infinity, Infinity, 0);
@@ -160,6 +187,15 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     }
   }
 
+  let resign = false;
+  if (completedDepth >= 2) {
+    try { resign = forcedLossAcrossMeaningfulMoves(completedDepth); }
+    catch (error) {
+      if (!(error instanceof NodeLimitReached)) throw error;
+      // An incomplete candidate sweep is not strong enough evidence to resign.
+    }
+  }
+
   return {
     status: limited ? 'limited' : 'searched',
     action: best.principalVariation[0],
@@ -168,6 +204,7 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     nodes,
     elapsedMs: Date.now() - startedAt,
     principalVariation: best.principalVariation,
+    ...(resign ? { resign: true } : {}),
     ...(limitReason ? { limitReason } : {}),
   };
 }

@@ -267,6 +267,9 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
 .action-button { display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .action-button .action-art, .unit-stats .action-art { width: 1.25rem; height: 1.25rem; }
 .battle-card .action-modes { display: grid; grid-template-columns: 1fr 1.45fr 1fr; gap: .35rem; }
+.battle-card .resign-button { width: 100%; margin-top: .65rem; border-color: #bd7970; color: #ffe0d8; }
+.battle-card .resign-button:hover:not(:disabled) { background: #8c423b; }
+.battle-card .resign-button:disabled { opacity: .55; cursor: not-allowed; }
 .action-modes .action-button { flex-direction: column; padding: .38rem .1rem; font-size: .75rem; }
 .action-modes .action-art { width: 1.6rem; height: 1.6rem; }
 .unit-identity, .unit-stats, .combat-result { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; }
@@ -332,3 +335,21 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
 .advanced-ai-settings .search-options { margin-top: .55rem; }
 @media (max-width: 560px) { .difficulty-options { grid-template-columns: 1fr; } }
 .custom-difficulty-note { margin: .55rem 0 0; color: #e6d09b; font-size: .75rem; }
+/* Shared application navigation across the setup, battlefield and ranking pages. */
+.app-topbar { position: sticky; z-index: 50; top: 0; display: flex; width: 100%; min-height: 3.75rem; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem clamp(1rem, 3vw, 2.5rem); border-bottom: 1px solid #d5bd8052; background: #101914eF; box-shadow: 0 5px 18px #0003; backdrop-filter: blur(12px); }
+.topbar-brand { color: #d7bc7a; font-size: .75rem; font-weight: 800; letter-spacing: .22em; text-decoration: none; text-transform: uppercase; }
+.topbar-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+.topbar-link { padding: .52rem .8rem; border: 1px solid transparent; border-radius: 4px; background: transparent; color: #d3d5c6; font: inherit; font-size: .82rem; font-weight: 650; cursor: pointer; }
+.topbar-link:hover { border-color: #c7ac724f; background: #c5a36618; color: #fff0c8; }
+.topbar-link[aria-current="page"] { border-color: #d6bb797a; background: #c5a3662b; color: #f4dfaa; }
+.player-session { display: flex; align-items: center; gap: .35rem; color: #d3d5c6; font-size: .78rem; }
+.topbar-link:focus-visible, .topbar-brand:focus-visible { outline: 3px solid #f5dfa4; outline-offset: 3px; }
+.routed-page[hidden] { display: none !important; }
+.ranking-page { justify-content: flex-start; padding-top: 1.25rem; }
+.ranking-page .ranking-board { width: min(100%, 1120px); }
+@media (max-width: 520px) {
+  .app-topbar { align-items: flex-start; flex-direction: column; gap: .35rem; padding-top: .55rem; padding-bottom: .45rem; }
+  .topbar-nav { width: 100%; justify-content: stretch; }
+  .topbar-link { flex: 1 1 0; padding: .5rem .3rem; }
+  .player-session { width: 100%; justify-content: flex-end; }
+}

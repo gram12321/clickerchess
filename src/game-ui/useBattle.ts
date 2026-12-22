@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { groupTargets, type ActionMode, type Targets } from '../board/targeting';
-import { applyAction, createInitialGame, getLegalActions, getPseudoLegalActions, type Action, type Game, type Setup } from '../game/rpg';
+import { applyAction, createInitialGame, getLegalActions, getPseudoLegalActions, resignGame, type Action, type Game, type Setup } from '../game/rpg';
 import { coordinate, isSquare, squareAt } from '../game/squares';
 import { startAiTurn } from './aiTurn';
 import type { SearchOptions } from '../ai/search.ts';
@@ -56,6 +56,15 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   function retryAi() {
     setAiFailure(null);
     setAiAttempt(value => value + 1);
+  }
+
+  function resign() {
+    const color = humanColor ?? game.turn;
+    const next = resignGame(game, color);
+    if (next === game) return;
+    setBattle(current => current.game === game ? { game: next, positions: [...current.positions, next] } : current);
+    setSelected(null);
+    setPending([]);
   }
 
   useEffect(() => {
@@ -154,7 +163,7 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
 
   return {
     game, positions, selected, selectedUnit, mode, setMode: (next: ActionMode) => { setActionNotice(''); setMode(next); }, targets, targetsFor, blockedTargets, actionNotice,
-    humanTurn, aiStatus, retryAi,
+    humanTurn, aiStatus, retryAi, resign,
     startDrag: (square: string) => { if (humanTurn) { setActionNotice(''); setSelected(square); } }, drop, selectSquare,
     pending, promotionRef, finishAction, cancelPromotion,
     focusedSquare, setFocusedSquare, handleSquareKeyDown,

@@ -1,5 +1,5 @@
 import type { SearchResult } from '../ai/search.ts';
-import { applyAction } from '../game/rpg.ts';
+import { applyAction, resignGame } from '../game/rpg.ts';
 import type { Game } from '../game/types.ts';
 import type { SearchOptions } from '../ai/search.ts';
 
@@ -30,8 +30,10 @@ export function startAiTurn(
       try {
         const result = event.data;
         if (result?.status === 'unsupported') return fail('unsupported');
-        if (!result?.action || (result.status !== 'searched' && result.status !== 'limited')) return fail('error');
-        next = applyAction(game, result.action);
+        if (result.status !== 'searched' && result.status !== 'limited') return fail('error');
+        if (result.resign) next = resignGame(game, game.turn);
+        else if (result.action) next = applyAction(game, result.action);
+        else return fail('error');
         if (next === game) return fail('error');
       } catch {
         return fail('error');

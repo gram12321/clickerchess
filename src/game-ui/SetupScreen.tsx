@@ -5,6 +5,8 @@ import { colors, type PieceType } from '../game/pieceTypes';
 import { defaultSetup, type Color, type Setup } from '../game/rpg';
 import { SETUP_UPGRADES, PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, MAX_STAT, STAT_STEP, formatStat, type UpgradeKey } from '../game/rules';
 import './statUpgrades.css';
+import { NpcSelection } from './Ranking';
+import { NPCS, type Participant, type MatchRecord } from '../ranking/domain';
 
 const pieceTypes: PieceType[] = ['pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 type StatKey = 'hp' | 'melee' | 'ranged' | 'range';
@@ -12,7 +14,7 @@ const statLabels: Record<StatKey, string> = { hp: 'Max HP', melee: 'Melee damage
 
 const upgradeIcons = { bishopRanged: 'ranged', rookRanged: 'ranged', kingEvade: 'evade', knightDoubleDamage: 'hit' } as const;
 
-export type GameMode = 'two-player' | 'computer';
+export type GameMode = 'two-player' | 'computer' | 'ranked';
 export type HumanColor = 'white' | 'black';
 export type AiOptions = { maxDepth: number; maxTimeMs: number };
 
@@ -23,10 +25,11 @@ const AI_DIFFICULTIES: Record<Exclude<AiDifficulty, 'custom'>, { label: string; 
   hard: { label: 'Hard', description: 'Search up to 5 moves · 5 seconds per turn', options: { maxDepth: 5, maxTimeMs: 5000 } },
 };
 
-export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMode, humanColor: HumanColor, aiOptions: AiOptions) => void }) {
+export function SetupScreen({ onStart, participants, matches, rankingError, starting, playerName }: { onStart: (setup: Setup, mode: GameMode, humanColor: HumanColor, aiOptions: AiOptions, npcId: string) => void; participants: Participant[] | null; matches: MatchRecord[]; rankingError: string; starting: boolean; playerName?: string }) {
   const [setup, setSetup] = useState<Setup>(defaultSetup);
   const [mode, setMode] = useState<GameMode>('two-player');
   const [humanColor, setHumanColor] = useState<HumanColor>('white');
+  const [npcId, setNpcId] = useState(NPCS[0].id);
   const [difficulty, setDifficulty] = useState<AiDifficulty>('medium');
   const [aiOptions, setAiOptions] = useState<AiOptions>(AI_DIFFICULTIES.medium.options);
   function updateUpgrade(color: Color, key: UpgradeKey, checked: boolean) {
@@ -41,19 +44,24 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
     } } }));
   }
   return <main className="app">
-    <header className="page-header"><p className="eyebrow">ClickerChess</p><h1>Chess battlefield</h1><p className="subtitle" aria-live="polite">Choose upgrades before the battle</p></header>
     <section className="game-panel setup-panel" aria-labelledby="setup-heading">
       <h2 id="setup-heading"><ActionArt name="ability" /> Battle setup</h2>
       <fieldset className="setup-mode">
         <legend>Opponent</legend>
         <label><input type="radio" name="game-mode" checked={mode === 'two-player'} onChange={() => setMode('two-player')} /> Two players</label>
         <label><input type="radio" name="game-mode" checked={mode === 'computer'} onChange={() => setMode('computer')} /> Play against computer</label>
+        <label><input type="radio" name="game-mode" checked={mode === 'ranked'} disabled={!playerName} onChange={() => setMode('ranked')} /> Ranked NPC</label>
       </fieldset>
-      {mode === 'computer' && <fieldset className="setup-mode">
+      {!playerName && <p className="instructions">Sign in or create a player from the top bar to unlock ranked matches.</p>}
+      {mode !== 'two-player' && <fieldset className="setup-mode">
         <legend>Your side</legend>
         <label><input type="radio" name="human-color" checked={humanColor === 'white'} onChange={() => setHumanColor('white')} /> White</label>
         <label><input type="radio" name="human-color" checked={humanColor === 'black'} onChange={() => setHumanColor('black')} /> Black</label>
       </fieldset>}
+      {mode === 'ranked' && <>
+        <p className="instructions">Ranked matches use the selected opponent's search settings and default upgrades for both sides.</p>
+        {participants ? <NpcSelection participants={participants} matches={matches} selectedId={npcId} onSelect={setNpcId} /> : <p role="status">{rankingError || 'Loading rankings…'}</p>}
+      </>}
       {mode === 'computer' && <section className="ai-difficulty" aria-labelledby="ai-difficulty-heading">
         <h3 id="ai-difficulty-heading">AI difficulty</h3>
         <div className="difficulty-options" role="group" aria-label="AI difficulty">
@@ -84,7 +92,7 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
           </fieldset>
         </details>
       </section>}
-      <p className="instructions">Choose upgrades for each side. Upgrades apply to every matching unit. The Queen already has a ranged attack.</p>
+      {mode !== 'ranked' && <><p className="instructions">Choose upgrades for each side. Upgrades apply to every matching unit. The Queen already has a ranged attack.</p>
       <div className="setup-sides">{colors.map(color => <fieldset key={color}>
         <legend>{color === 'white' ? 'White' : 'Black'} upgrades</legend>
         {SETUP_UPGRADES.map(({ key, piece, label }) => <label key={key}>
@@ -113,8 +121,9 @@ export function SetupScreen({ onStart }: { onStart: (setup: Setup, mode: GameMod
             </details>;
           })}
         </div>
-      </fieldset>)}</div>
-      <button className="action-button start-button" type="button" onClick={() => onStart(setup, mode, humanColor, aiOptions)}><ActionArt name="attack" />Start game</button>
+      </fieldset>)}</div></>}
+      {rankingError && participants && <p role="alert">{rankingError}</p>}
+      <button className="action-button start-button" type="button" disabled={starting || (mode === 'ranked' && (!participants || !playerName))} onClick={() => onStart(mode === 'ranked' ? defaultSetup() : setup, mode, humanColor, aiOptions, npcId)}><ActionArt name="attack" />{starting ? 'Starting…' : 'Start game'}</button>
     </section>
   </main>;
 }

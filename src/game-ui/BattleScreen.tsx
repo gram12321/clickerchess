@@ -12,9 +12,11 @@ import { AnalysisPanel } from './AnalysisPanel';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
 import type { AiOptions, HumanColor } from './SetupScreen';
+import { useEffect, useRef } from 'react';
+import type { MatchResult } from '../ranking/domain';
 
 function statusText(game: Game): string {
-  if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — the opposing King was defeated`;
+  if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — ${game.endReason === 'resignation' ? 'opponent resigned' : 'the opposing King was defeated'}`;
   if (game.status === 'draw') return 'Draw';
   return `${game.turn === 'white' ? 'White' : 'Black'} to act`;
 }
@@ -36,24 +38,25 @@ function UnitDetails({ unit }: { unit: Unit }) {
   </>;
 }
 
-export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; onNewGame: () => void }) {
+export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, onResult, saveState, onRetry }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; ranked?: { opponent: string }; onResult: (result: MatchResult) => void; saveState: { status: 'idle' | 'saving' | 'saved' | 'error'; message: string }; onRetry: () => void }) {
   const {
     game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
     actionNotice, blockedTargets,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
-    selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi,
+    selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi, resign,
   } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions);
   const evaluations = usePositionEvaluations(positions);
   const evaluation = evaluations[positions.length - 1];
   const checks = game.status === 'playing' ? getCheckThreats(game) : [];
   const checkResponse = checks.length ? getCheckResponse(game).mode : 'none';
-  return <main className="app battle-app">
-    <header className="page-header battle-header">
-      <div className="battle-header-title"><p className="eyebrow">ClickerChess</p><h1>Chess battlefield</h1></div>
-      <button className="action-button" type="button" onClick={onNewGame}>
-        <ActionArt name="newGame" />New game
-      </button>
-    </header>
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!ranked || game.status === 'playing' || submitted.current) return;
+    if (game.status === 'won' && !game.winner) return;
+    submitted.current = true;
+    onResult(game.status === 'draw' ? 'draw' : game.winner!);
+  }, [game.status, game.winner, ranked, onResult]);
+  return <main className="app battle-app" aria-label="Battlefield">
     <div className="battle-workspace">
       <div className="battlefield-layout">
         <Battlefield3D
@@ -63,7 +66,9 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
           evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
         />
         <div className="battle-status">
+      {ranked && <p>Ranked match against {ranked.opponent}</p>}
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
+      {ranked && saveState.status !== 'idle' && <p role="status">{saveState.message} {saveState.status === 'error' && <button type="button" onClick={onRetry}>Retry saving</button>}</p>}
       {checks.length > 0 && <p className="check-warning" role="status" aria-live="polite">
         Check — {checks.some(threat => threat.lethal) ? 'lethal threat' : checks.some(threat => threat.kind === 'melee') ? 'melee threat' : 'ranged threat'} from {[...new Set(checks.map(threat => threat.square))].join(', ')}. {checkResponse === 'attack' ? 'No defense is available; attack a checking piece.' : checkResponse === 'any' ? 'No defense or attack on a checker is available; choose any available action.' : 'Choose a legal response.'}
       </p>}
@@ -108,6 +113,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, onNewGame
               <ActionArt name="ranged" /> Ranged
             </button>
           </div>
+          <button className="action-button resign-button" type="button" disabled={game.status !== 'playing'} onClick={resign}>Resign</button>
         </section>
         <section className="battle-card unit-card" aria-labelledby="unit-heading">
           <h2 id="unit-heading"><ActionArt name="inspect" /> Unit inspection</h2>
