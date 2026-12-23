@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10141e" />
+    <title>Sun Guard · Asset Preview · ClickerChess</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #f1e4c7;
+        background: #10141e;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ground: #10141e;
+        --panel: #151c27;
+        --panel-raised: #1c2531;
+        --line: #364252;
+        --line-soft: #293442;
+        --ink: #f1e4c7;
+        --muted: #bec8d2;
+        --quiet: #b2bfcc;
+        --brass: #d7b574;
+        --brass-light: #f1d59d;
+        --teal: #6f9c95;
+        --danger: #e4a28a;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-width: 320px;
+        background: var(--ground);
+        scrollbar-color: #687789 var(--ground);
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--ink);
+        background: linear-gradient(132deg, #1d2735 0%, #151b26 44%, var(--ground) 100%);
+        line-height: 1.5;
+      }
+
+      ::selection {
+        color: #111722;
+        background: var(--brass-light);
+      }
+
+      :focus-visible {
+        outline: 3px solid var(--brass-light);
+        outline-offset: 3px;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      .workbench {
+        width: min(100% - 56px, 1440px);
+        margin-inline: auto;
+        padding-block: 36px 30px;
+      }
+
+      .masthead {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 28px;
+        padding-bottom: 24px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      h1,
+      h2 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 500;
+      }
+
+      h1 {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 18px;
+        font-size: clamp(2.35rem, 5vw, 4.15rem);
+        letter-spacing: -0.035em;
+        line-height: 1.08;
+      }
+
+      .title-note {
+        color: var(--brass);
+        font: 650 0.78rem/1.4 system-ui, sans-serif;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .intro {
+        max-width: 68ch;
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 0.96rem;
+      }
+
+      .asset-status {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 9px;
+        margin-top: 7px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        color: var(--muted);
+        background: #131a24;
+        font-size: 0.78rem;
+        font-weight: 650;
+        letter-spacing: 0.045em;
+        white-space: nowrap;
+      }
+
+      .status-light {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--brass);
+        box-shadow: 0 0 0 3px #d7b5741c;
+      }
+
+      .asset-status[data-state="ready"] .status-light {
+        background: #8bc7a3;
+        box-shadow: 0 0 0 3px #8bc7a31c;
+      }
+
+      .asset-status[data-state="error"] {
+        border-color: #a15e4e;
+        color: var(--danger);
+      }
+
+      .asset-status[data-state="error"] .status-light {
+        background: var(--danger);
+        box-shadow: 0 0 0 3px #e4a28a1c;
+      }
+
+      .source-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 24px;
+        padding-block: 21px 22px;
+      }
+
+      .source-entry,
+      .animation-control {
+        min-width: 0;
+      }
+
+      .source-label,
+      .control-label {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--quiet);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+
+      .source-path {
+        display: block;
+        overflow-wrap: anywhere;
+        color: var(--brass-light);
+        font: 0.85rem/1.45 ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+      }
+
+      .variant-hint {
+        display: block;
+        margin-top: 5px;
+        color: var(--quiet);
+        font-size: 0.75rem;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+      }
+
+      .variant-hint code {
+        color: var(--muted);
+        font: inherit;
+      }
+
+      .animation-control {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+
+      .animation-control .control-label {
+        width: 100%;
+        margin-bottom: 0;
+      }
+
+      .segmented-control {
+        display: inline-flex;
+        padding: 3px;
+        border: 1px solid #495568;
+        border-radius: 6px;
+        background: #10151e;
+      }
+
+      .animation-button {
+        min-width: 92px;
+        padding: 8px 16px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: var(--muted);
+        background: transparent;
+        font-size: 0.86rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+      }
+
+      .animation-button:hover:not(:disabled) {
+        color: var(--ink);
+        background: #283342;
+      }
+
+      .animation-button[aria-pressed="true"] {
+        border-color: #e3c78e;
+        color: #1a2029;
+        background: var(--brass-light);
+      }
+
+      .animation-button:disabled {
+        cursor: wait;
+        opacity: 0.52;
+      }
+
+      #load-status {
+        min-height: 1.4em;
+        margin: 3px 0 0;
+        color: var(--quiet);
+        font-size: 0.78rem;
+        text-align: right;
+      }
+
+      #load-status[data-state="error"] {
+        color: var(--danger);
+      }
+
+      .viewer-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.06fr) minmax(360px, 0.94fr);
+        align-items: start;
+        gap: 18px;
+      }
+
+      .preview-panel {
+        min-width: 0;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: linear-gradient(145deg, #19212d, var(--panel) 54%);
+      }
+
+      .panel-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        min-height: 57px;
+        margin-bottom: 15px;
+      }
+
+      h2 {
+        font-size: clamp(1.35rem, 2vw, 1.7rem);
+        letter-spacing: -0.018em;
+      }
+
+      .panel-detail {
+        margin: 5px 0 0;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+
+      .scale-stamp {
+        flex: 0 0 auto;
+        margin-top: 2px;
+        padding: 5px 8px;
+        border: 1px solid #596354;
+        border-radius: 4px;
+        color: #ddc692;
+        background: #222820;
+        font-size: 0.7rem;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.045em;
+      }
+
+      .viewport {
+        position: relative;
+        overflow: hidden;
+        isolation: isolate;
+        border: 1px solid #3b4656;
+        border-radius: 5px;
+        background: #18212c;
+      }
+
+      .specimen-viewport {
+        aspect-ratio: 1.16 / 1;
+        min-height: 310px;
+        background: #18212c;
+      }
+
+      .board-viewport {
+        aspect-ratio: 1 / 1;
+        min-height: 340px;
+        background: #202832;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      .viewport-caption {
+        position: absolute;
+        z-index: 1;
+        right: 12px;
+        bottom: 11px;
+        max-width: calc(100% - 24px);
+        padding: 5px 9px;
+        border: 1px solid #6c77847a;
+        border-radius: 4px;
+        color: #e7dfcd;
+        background: #101720d9;
+        font-size: 0.72rem;
+        line-height: 1.35;
+        pointer-events: none;
+      }
+
+      .renderer-readout {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 15px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-soft);
+      }
+
+      .renderer-label {
+        color: var(--quiet);
+        font-size: 0.73rem;
+      }
+
+      .renderer-label strong {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--muted);
+        font-size: 0.79rem;
+        font-weight: 650;
+      }
+
+      .renderer-metrics {
+        display: flex;
+        align-items: baseline;
+        gap: clamp(16px, 2vw, 30px);
+        margin: 0;
+      }
+
+      .renderer-metrics div {
+        min-width: 74px;
+      }
+
+      .renderer-metrics dt {
+        color: var(--quiet);
+        font-size: 0.7rem;
+      }
+
+      .renderer-metrics dd {
+        margin: 1px 0 0;
+        color: var(--brass-light);
+        font-size: 1.08rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.25;
+      }
+
+      .method-note {
+        margin: 17px 0 0;
+        color: var(--quiet);
+        font-size: 0.77rem;
+        text-align: center;
+      }
+
+      @media (max-width: 980px) {
+        .workbench {
+          width: min(100% - 40px, 760px);
+        }
+
+        .viewer-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .specimen-viewport {
+          aspect-ratio: 1.25 / 1;
+        }
+
+        .board-viewport {
+          aspect-ratio: 1.1 / 1;
+          min-height: 320px;
+        }
+      }
+
+      @media (max-width: 600px) {
+        .workbench {
+          width: min(100% - 28px, 520px);
+          padding-block: 23px 24px;
+        }
+
+        .masthead {
+          flex-direction: column;
+          gap: 17px;
+          padding-bottom: 19px;
+        }
+
+        h1 {
+          font-size: clamp(2.15rem, 12vw, 3.1rem);
+        }
+
+        .title-note {
+          font-size: 0.75rem;
+        }
+
+        .intro {
+          margin-top: 9px;
+          font-size: 0.9rem;
+        }
+
+        .asset-status {
+          margin-top: 0;
+        }
+
+        .source-row {
+          grid-template-columns: minmax(0, 1fr);
+          align-items: stretch;
+          gap: 15px;
+          padding-block: 17px 18px;
+        }
+
+        .animation-control {
+          align-items: stretch;
+        }
+
+        .segmented-control {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .animation-button {
+          width: 100%;
+        }
+
+        #load-status {
+          text-align: left;
+        }
+
+        .preview-panel {
+          padding: 14px;
+        }
+
+        .panel-heading {
+          min-height: 0;
+          margin-bottom: 12px;
+        }
+
+        .panel-detail {
+          font-size: 0.78rem;
+        }
+
+        .specimen-viewport {
+          aspect-ratio: 1.08 / 1;
+          min-height: 292px;
+        }
+
+        .board-viewport {
+          aspect-ratio: 1 / 1;
+          min-height: 0;
+        }
+
+        .renderer-readout {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .renderer-metrics {
+          width: 100%;
+          justify-content: space-between;
+        }
+
+        .method-note {
+          text-align: left;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="workbench" aria-labelledby="page-title">
+      <header class="masthead">
+        <div>
+          <h1 id="page-title">
+            <span id="asset-name">Sun Guard</span>
+            <span class="title-note" id="asset-edition">Improved export</span>
+          </h1>
+          <p class="intro">
+            A live Three.js preview of the selected Blender GLB. The imported rig starts in Idle;
+            switch both views to March to inspect its exported motion.
+          </p>
+        </div>
+        <div class="asset-status" id="asset-status" data-state="loading">
+          <span class="status-light" aria-hidden="true"></span>
+          <span id="asset-status-label">Loading asset</span>
+        </div>
+      </header>
+
+      <section class="source-row" aria-label="Model source and animation controls">
+        <div class="source-entry">
+          <span class="source-label">Model source</span>
+          <code class="source-path" id="source-path">models/blender-poc/Sun-Guard-improved.glb</code>
+          <span class="variant-hint">
+            URL aliases:
+            <code>sun-guard-improved</code> ·
+            <code>sun-guard-refined</code> ·
+            <code>dusk-guard-refined</code>
+          </span>
+        </div>
+        <div class="animation-control">
+          <span class="control-label">Animation</span>
+          <div class="segmented-control" role="group" aria-label="Choose model animation">
+            <button
+              class="animation-button"
+              type="button"
+              data-animation="Idle"
+              aria-label="Show the Idle animation"
+              aria-pressed="true"
+              disabled
+            >Idle</button>
+            <button
+              class="animation-button"
+              type="button"
+              data-animation="March"
+              aria-label="Show the March animation"
+              aria-pressed="false"
+              disabled
+            >March</button>
+          </div>
+          <p id="load-status" data-state="loading" role="status" aria-live="polite">
+            Loading the improved Sun Guard; Idle will be applied first.
+          </p>
+        </div>
+      </section>
+
+      <section class="viewer-grid" aria-label="Guard preview views">
+        <article class="preview-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>One-square specimen</h2>
+              <p class="panel-detail">One model on a single board square. Drag to orbit; scroll to zoom.</p>
+            </div>
+            <span class="scale-stamp">1 × 1 unit</span>
+          </div>
+          <div class="viewport specimen-viewport" id="specimen-viewport">
+            <canvas
+              id="specimen-canvas"
+              aria-label="Improved Sun Guard model on a one-unit board square. Drag to orbit and scroll to zoom."
+            ></canvas>
+            <span class="viewport-caption">Single rig · game-square baseline</span>
+          </div>
+          <div class="renderer-readout" role="group" aria-label="Specimen WebGL renderer statistics per frame">
+            <div class="renderer-label">
+              <strong>WebGLRenderer.info.render</strong>
+              Most recent specimen frame
+            </div>
+            <dl class="renderer-metrics">
+              <div><dt>Draw calls</dt><dd id="specimen-calls">—</dd></div>
+              <div><dt>Triangles</dt><dd id="specimen-triangles">—</dd></div>
+            </dl>
+          </div>
+        </article>
+
+        <article class="preview-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Board-scale formation</h2>
+              <p class="panel-detail">
+                <span id="guard-count">64</span> copies · one per square ·
+                model height <span id="guard-height">—</span>
+              </p>
+            </div>
+            <span class="scale-stamp">8 × 8 grid</span>
+          </div>
+          <div class="viewport board-viewport" id="formation-viewport">
+            <canvas
+              id="formation-canvas"
+              aria-label="Eight-by-eight board-scale stress layout with 64 improved Sun Guard model copies, one per square."
+            ></canvas>
+            <span class="viewport-caption">Dense scale preview · not a gameplay position</span>
+          </div>
+          <div class="renderer-readout" role="group" aria-label="Formation WebGL renderer statistics per frame">
+            <div class="renderer-label">
+              <strong>WebGLRenderer.info.render</strong>
+              Most recent 64-copy frame
+            </div>
+            <dl class="renderer-metrics">
+              <div><dt>Draw calls</dt><dd id="formation-calls">—</dd></div>
+              <div><dt>Triangles</dt><dd id="formation-triangles">—</dd></div>
+            </dl>
+          </div>
+        </article>
+      </section>
+
+      <p class="method-note">
+        Counts are read directly from each renderer after its frame; the formation shares model geometry and materials while keeping each rig independently animated.
+      </p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

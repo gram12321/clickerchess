@@ -22,7 +22,9 @@ status.
   for interpretation and [testing-and-tools.md](testing-and-tools.md#npc-simulation-and-balance-checks)
   for commands. Simulation reports are not live ranked results.
 - Graphics: an experimental Three.js battlefield and a 2D board are implemented.
-  The intended eventual view is 3D only; asset direction remains open.
+  Blender is the intended tool for authoring 3D assets; Three.js renders and
+  integrates the battlefield in the browser. The intended eventual view is 3D
+  only; production assets and the asset-export pipeline remain open.
 
 ## Confirmed technical direction
 

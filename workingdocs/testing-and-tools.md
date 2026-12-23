@@ -101,6 +101,37 @@ in memory and checks the reloaded skeleton and six embedded texture maps.
 Both Node scripts use a [PNG adapter](../node-pawn-images.mjs) for the
 generated RGBA textures. Use the atelier to inspect actual WebGL shading.
 
+### Blender pawn experiment
+
+The isolated [Blender pawn proof of concept](../models/blender-poc/) imports the
+existing Sun Guard; it does not replace the game pawn. With Blender 5.3.1,
+run the following from the repository root (adjust the executable path to your
+installation). The import script refuses to overwrite its existing outputs:
+
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background --factory-startup --python scripts\blender-pawn-poc.py
+node test\blender-pawn-checks.mjs
+```
+
+The check loads the original and the Blender export with Three.js, verifies
+embedded images and animation movement, and compares deformed geometry at seven
+samples per clip. The corrected export closely matches the original at those
+samples, but the unanimated initial pose differs; start Idle before displaying
+it. Unsampled motion and browser rendering are not covered by this check. The
+Blender export is experimental and has not been integrated into the battlefield.
+
+The separate [refinement script](../models/blender-poc/improve-sun-guard.py)
+adds small helmet and belt details to the imported Sun Guard and saves an
+improved blend, GLB and studio preview beside it. To regenerate those files,
+run the command below; **it overwrites the existing improved outputs**:
+
+```powershell
+& 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe' --background models\blender-poc\Sun-Guard.blend --python models\blender-poc\improve-sun-guard.py
+```
+
+The improved GLB has been reimported into Blender, but its animation playback
+and browser integration have not been independently verified.
+
 ## Future tooling
 
 Add testing, linting, and browser automation only when they address concrete

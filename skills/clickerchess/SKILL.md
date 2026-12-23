@@ -32,7 +32,7 @@ For non-trivial documentation, code, skill, test, research, or review work, act 
 - **Clarify a feature or explore alternatives:** use [brainstorming and planning](../brainstorming-planning/SKILL.md), then [small steps](../small-steps/SKILL.md).
 - **Implement React, TypeScript, or browser UI:** use [React and TypeScript](../react-typescript/SKILL.md) and [small steps](../small-steps/SKILL.md).
 - **Work on 2D canvas rendering or assess PixiJS:** use [PixiJS rendering](../pixi-rendering/SKILL.md). Apply its PixiJS v8 guidance only after confirming the installed version is v8.
-- **Evaluate or implement 3D:** use [Three.js game rendering](../threejs/SKILL.md).
+- **Evaluate or implement 3D:** use [Three.js game rendering](../threejs/SKILL.md) for browser-side rendering and game integration. For Blender asset creation, modeling, materials, animation, optimization, or engine export, use the user-installed `blender-director` skill to route through the Blender specialist skills. Its guide and skill index are in `~/.agents/skills/BLENDER_SKILLS_GUIDE.md`; invoke relevant Blender specialist skills as needed. Blender MCP availability is separate and must not be assumed.
 - **Write or change tests:** use [test-driven development](../test-driven-development/SKILL.md); for real-browser interaction use [browser testing](../browser-testing/SKILL.md).
 - **Investigate a defect:** use [systematic debugging](../systematic-debugging/SKILL.md), then verify the fix.
 - **Review a change:** use [code review](../code-review/SKILL.md) and report actionable findings before broad praise or summaries.
