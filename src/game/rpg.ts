@@ -1,5 +1,5 @@
 import type { Action, Game, GameEvent, Unit } from './types.ts';
-import { isSquare, coordinate, squareAt } from './squares.ts';
+import { isSquare, coordinate, squareAt, type Square } from './squares.ts';
 import { makeUnit } from './setup.ts';
 import { positionKey } from './position.ts';
 import { getLegalActions, hasLegalAction, slides } from './actions.ts';
@@ -10,6 +10,8 @@ export { defaultSetup, createInitialGame } from './setup.ts';
 export { getLegalActions, getPseudoLegalActions } from './actions.ts';
 export { getCheckThreats } from './actions.ts';
 export { EVADE_CHANCE, PROMOTIONS, RANGED_DAMAGE, REPETITION_DRAW_COUNT } from './rules.ts';
+
+type SquareAction = Action & { from: Square; to: Square };
 
 function describeAction(attacker: Unit, action: Action, events: GameEvent[]) {
   const hit = events.find(event => event.type === 'damage' || event.type === 'evade');
@@ -29,7 +31,15 @@ export function applyAction(game: Game, action: Action, random: () => number = M
     candidate.kind === action.kind && candidate.to === action.to && candidate.promotion === action.promotion,
   );
   if (!legal) return game;
+  return applyLegalActionTransition(game, action as SquareAction, random);
+}
 
+/** @internal Search-only: use an action from getLegalActions(game); gameplay should use applyAction. */
+export function applyActionAssumingLegalForSearch(game: Game, action: Action, random: () => number): Game {
+  return applyLegalActionTransition(game, action as SquareAction, random);
+}
+
+function applyLegalActionTransition(game: Game, action: SquareAction, random: () => number): Game {
   const board = { ...game.board };
   const attacker = board[action.from]!;
   const events: GameEvent[] = [];

@@ -300,6 +300,7 @@
 .simulation-self-play input:focus-visible,
 .simulation-ability input:focus-visible,
 .simulation-mode-options input:focus-visible,
+.simulation-saved-run-select input:focus-visible,
 .simulation-piece-settings summary:focus-visible,
 .simulation-matchup summary:focus-visible,
 .simulation-configuration summary:focus-visible {
@@ -481,6 +482,110 @@
   border: 1px solid #e7aaa4;
   background: #4d2325e6;
   color: #ffe4df;
+}
+
+.simulation-saved-runs-section,
+.simulation-saved-comparison {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-soft);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-surface-deep) 50%, transparent);
+}
+
+.simulation-saved-runs-section .simulation-results-header,
+.simulation-saved-comparison .simulation-results-header {
+  margin-bottom: .8rem;
+}
+
+.simulation-saved-runs {
+  display: grid;
+  gap: .55rem;
+  margin: .8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simulation-saved-run {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem .7rem;
+  border: 1px solid #d5bd8033;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
+}
+
+.simulation-saved-run-select {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: .6rem;
+  color: var(--color-text-body);
+  cursor: pointer;
+}
+
+.simulation-saved-run-select input {
+  flex: none;
+  margin-top: .2rem;
+  accent-color: var(--color-accent);
+}
+
+.simulation-saved-run-select span {
+  display: grid;
+  min-width: 0;
+  gap: .18rem;
+}
+
+.simulation-saved-run-select small {
+  color: var(--color-text-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.simulation-saved-run-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+
+.simulation-delete {
+  border-color: #bd7970;
+  color: #ffe0d8;
+}
+
+.simulation-saved-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+  margin-bottom: .8rem;
+}
+
+.simulation-saved-run-card {
+  min-width: 0;
+  padding: .75rem;
+  border: 1px solid #d5bd8033;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-bg) 40%, transparent);
+}
+
+.simulation-saved-run-card h3 {
+  margin: 0 0 .45rem;
+  color: var(--color-text-heading);
+  font: 400 1.05rem Georgia, serif;
+}
+
+.simulation-saved-run-card p {
+  margin: .35rem 0;
+  color: var(--color-text-body);
+  line-height: 1.45;
+}
+
+.simulation-saved-comparison-table {
+  min-width: 680px;
 }
 
 .simulation-results {
@@ -776,6 +881,23 @@
 
   .simulation-setup-heading {
     flex-direction: column;
+  }
+
+  .simulation-saved-run {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .simulation-saved-comparison-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simulation-saved-run-actions {
+    width: 100%;
+  }
+
+  .simulation-saved-run-actions .simulation-button {
+    flex: 1 1 8rem;
   }
 
   .simulation-copy-actions,

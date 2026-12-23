@@ -17,6 +17,15 @@ configured; no supported-browser matrix has been established.
 | `pnpm build` | Type-check and create the production browser bundle | Verified successfully |
 | `pnpm preview` | Serve the built production bundle locally | Configured; not run in this task |
 
+## Simulation Lab persistence
+
+The Simulation Lab saves completed experiment and sweep reports in the game-wide
+IndexedDB database. Use the lab's **Saved simulation runs** section to reopen or
+delete reports, or select two reports for a side-by-side comparison. This is
+browser-local storage; it is not used by the headless simulator and does not
+change live rankings. Active workers and partial reports are discarded when the
+lab is left or reloaded.
+
 Run the development server from the repository root. Script definitions and
 dependency ranges are maintained in [package.json](../package.json), with
 resolved versions in [pnpm-lock.yaml](../pnpm-lock.yaml).
@@ -59,6 +68,20 @@ repeat exactly. Win-rate denominators should exclude unfinished games, and
 ratings are provisional, seeded and order-dependent. See
 [gameflow.md](gameflow.md#simulation-lab) for pairing and interpretation limits.
 JSON report files are user-generated and are not written to the ranking database.
+
+## Search performance benchmark
+
+With Node.js 26.15.1, run `node .\scripts\benchmark-search.mjs` from the
+repository root to time fixed-budget search, analysis, and short seeded
+simulations after a warm-up. The script prints fixture details, results and
+median timings without writing files by default. Use `--help` for budget,
+repeat, optional JSON output and CPU-profiling options; existing output files
+are not overwritten. Compare the same fixtures, options and environment, and
+keep profiled runs separate from timing runs. Results vary with position,
+machine and load; node counts are not directly comparable to other engines.
+
+The [search performance investigation](plansandtask/search-performance.md)
+records the measured baseline, changes, results and remaining opportunities.
 
 ## Pawn asset workflow
 

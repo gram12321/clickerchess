@@ -19,6 +19,13 @@ import {
 } from '../game/rules';
 import { NPCS } from '../ranking/domain';
 import { SCENARIOS } from '../simulation/scenarios';
+import {
+  deleteSimulationReport,
+  loadSimulationReports,
+  saveSimulationReport,
+  type SavedSimulationReport,
+  type SimulationReport,
+} from '../simulation/simulationStorage';
 import type {
   ExperimentConfig,
   ExperimentProgress,
@@ -943,7 +950,7 @@ function ExperimentResults({ report, showExport = true, heading = 'Experiment re
       {showExport && <button type="button" className="simulation-button" onClick={() => downloadExperimentReport(report)}>Download JSON with full move histories</button>}
     </div>
     <p className="simulation-warning">Unfinished matches stopped at the ply cap are reported separately and are not draws. Fixed-node choices are deterministic: without randomized openings or eligible chance events, repeated games can be identical, so a large count alone is not diverse evidence. Randomized opening plies add variation but are not NPC decisions. The JSON export includes complete match configurations, event-bearing histories, and reproducibility snapshots.</p>
-    <p className="simulation-help">These results reflect the settings captured when the experiment ran; changes to the controls above do not update this report. Run again to compare new settings.</p>
+    <p className="simulation-help">These results reflect the settings captured when the experiment ran; changes to the controls above do not update this report. Use Saved run comparison above to compare it with another completed report.</p>
     <details className="simulation-reproducibility">
       <summary>Setup changes in this report</summary>
       <h4>Baseline changes from defaults</h4>
@@ -963,7 +970,9 @@ function ExperimentResults({ report, showExport = true, heading = 'Experiment re
   </section>;
 }
 
-function conciseOutcomes(scenario: ExperimentReport['baseline']) {
+type OutcomeCounts = Pick<ExperimentReport['baseline'], 'whiteWins' | 'blackWins' | 'draws' | 'unfinished'>;
+
+function conciseOutcomes(scenario: OutcomeCounts) {
   const completed = scenario.whiteWins + scenario.blackWins + scenario.draws;
   return `W ${scenario.whiteWins} (${completedRate(scenario.whiteWins, completed)}) · B ${scenario.blackWins} (${completedRate(scenario.blackWins, completed)}) · D ${scenario.draws} (${completedRate(scenario.draws, completed)}) · U ${scenario.unfinished}`;
 }
@@ -983,7 +992,7 @@ function SweepResults({ report, selectedLevel, onSelectLevel }: {
       <button type="button" className="simulation-button" onClick={() => downloadSweepReport(report)}>Download whole sweep JSON</button>
     </div>
     <p className="simulation-warning">The sweep holds baseline fixed and changes only the selected variant stat at each level; other variant settings stay fixed. Unfinished games are not draws. Fixed-node play can repeat identical games when no randomized opening or eligible chance event occurs, so a large count alone is not diverse evidence. Randomized opening plies are not NPC decisions. The whole-sweep export includes every level report, histories, and metadata snapshots.</p>
-    <p className="simulation-help">These results reflect the settings captured when the sweep ran; changes to the controls above do not update this report. Run again to compare new settings.</p>
+    <p className="simulation-help">These results reflect the settings captured when the sweep ran; changes to the controls above do not update this report. Use Saved run comparison above to compare it with another completed report.</p>
     <p className="simulation-help">Win percentages below use completed games only (White wins + Black wins + draws); unfinished games are excluded. Open a row for its complete NPC, piece-stat, search, rating, and move-history report.</p>
     <div className="simulation-table-scroll">
       <table className="simulation-table simulation-sweep-table">
@@ -1058,6 +1067,161 @@ function downloadSweepReport(report: SweepReport) {
   saveJson(payload, `clickerchess-sweep-seed-${report.config.experiment.seed}.json`);
 }
 
+type SavedRunComparisonRow = { label: string; first: string; second: string };
+
+function savedReportTypeLabel(type: SavedSimulationReport['type']) {
+  return type === 'experiment' ? 'Experiment' : 'One-stat sweep';
+}
+
+function savedReportScenario(record: SavedSimulationReport) {
+  return scenarioLabel(record.type === 'experiment' ? record.report.config.scenario ?? 'starting-position' : record.report.config.experiment.scenario ?? 'starting-position');
+}
+
+function savedReportSummary(record: SavedSimulationReport) {
+  if (record.type === 'experiment') {
+    return `${savedReportScenario(record)} · seed ${record.report.config.seed} · ${record.report.baseline.matches.length + record.report.variant.matches.length} match runs`;
+  }
+  return `${savedReportScenario(record)} · seed ${record.report.config.experiment.seed} · ${record.report.results.length} sweep levels`;
+}
+
+function savedReportNpcNames(record: SavedSimulationReport) {
+  const ids = record.type === 'experiment' ? record.report.config.npcIds : record.report.config.experiment.npcIds;
+  return ids.map(npcName).join(', ');
+}
+
+function sumSweepOutcomes(report: SweepReport, scenario: 'baseline' | 'variant'): OutcomeCounts {
+  return report.results.reduce((total, item) => ({
+    whiteWins: total.whiteWins + item.report[scenario].whiteWins,
+    blackWins: total.blackWins + item.report[scenario].blackWins,
+    draws: total.draws + item.report[scenario].draws,
+    unfinished: total.unfinished + item.report[scenario].unfinished,
+  }), { whiteWins: 0, blackWins: 0, draws: 0, unfinished: 0 });
+}
+
+function savedRunComparisonRows(first: SavedSimulationReport, second: SavedSimulationReport): SavedRunComparisonRow[] {
+  const rows: SavedRunComparisonRow[] = [
+    { label: 'Report type', first: savedReportTypeLabel(first.type), second: savedReportTypeLabel(second.type) },
+    { label: 'Scenario', first: savedReportScenario(first), second: savedReportScenario(second) },
+    { label: 'Seed', first: formatCount(first.type === 'experiment' ? first.report.config.seed : first.report.config.experiment.seed), second: formatCount(second.type === 'experiment' ? second.report.config.seed : second.report.config.experiment.seed) },
+    { label: 'NPCs', first: savedReportNpcNames(first), second: savedReportNpcNames(second) },
+  ];
+  if (first.type === 'experiment' && second.type === 'experiment') {
+    rows.push(
+      { label: 'Baseline W/B/D/U', first: conciseOutcomes(first.report.baseline), second: conciseOutcomes(second.report.baseline) },
+      { label: 'Variant W/B/D/U', first: conciseOutcomes(first.report.variant), second: conciseOutcomes(second.report.variant) },
+      { label: 'Paired matches', first: formatCount(first.report.comparison.pairedMatches), second: formatCount(second.report.comparison.pairedMatches) },
+      { label: 'Completed pairs', first: formatCount(first.report.comparison.completedPairs), second: formatCount(second.report.comparison.completedPairs) },
+      { label: 'Outcome changes', first: formatCount(first.report.comparison.outcomeChanges), second: formatCount(second.report.comparison.outcomeChanges) },
+      { label: 'First-action changes', first: formatCount(first.report.comparison.firstActionChanges), second: formatCount(second.report.comparison.firstActionChanges) },
+      { label: 'Any-action changes', first: formatCount(first.report.comparison.anyActionChanges), second: formatCount(second.report.comparison.anyActionChanges) },
+    );
+  } else if (first.type === 'sweep' && second.type === 'sweep') {
+    const firstBaseline = sumSweepOutcomes(first.report, 'baseline');
+    const secondBaseline = sumSweepOutcomes(second.report, 'baseline');
+    const firstVariant = sumSweepOutcomes(first.report, 'variant');
+    const secondVariant = sumSweepOutcomes(second.report, 'variant');
+    rows.push(
+      { label: 'Sweep target', first: `${first.report.config.target.side} ${first.report.config.target.piece} ${statLabels[first.report.config.target.stat]}`, second: `${second.report.config.target.side} ${second.report.config.target.piece} ${statLabels[second.report.config.target.stat]}` },
+      { label: 'Levels', first: first.report.config.target.levels.join(', '), second: second.report.config.target.levels.join(', ') },
+      { label: 'Baseline W/B/D/U across levels', first: conciseOutcomes(firstBaseline), second: conciseOutcomes(secondBaseline) },
+      { label: 'Variant W/B/D/U across levels', first: conciseOutcomes(firstVariant), second: conciseOutcomes(secondVariant) },
+      { label: 'Level reports', first: formatCount(first.report.results.length), second: formatCount(second.report.results.length) },
+    );
+  } else {
+    rows.push({ label: 'Type-specific metrics', first: 'Open the full report', second: 'Open the full report' });
+  }
+  return rows;
+}
+
+function savedRunDate(record: SavedSimulationReport) {
+  return new Date(record.createdAt).toLocaleString();
+}
+
+function SavedRunsSection({ records, selectedIds, loading, error, disabled, onToggle, onOpen, onDelete }: {
+  records: SavedSimulationReport[];
+  selectedIds: string[];
+  loading: boolean;
+  error: string;
+  disabled: boolean;
+  onToggle: (id: string) => void;
+  onOpen: (record: SavedSimulationReport) => void;
+  onDelete: (id: string) => void;
+}) {
+  return <section className="simulation-saved-runs-section" aria-labelledby="simulation-saved-runs-heading">
+    <div className="simulation-results-header">
+      <div>
+        <h2 id="simulation-saved-runs-heading">Saved simulation runs</h2>
+        <p>Completed experiments and sweeps are saved automatically in this browser. Select two saved runs to compare their captured settings and results.</p>
+      </div>
+      {selectedIds.length > 0 && <p className="simulation-help">{selectedIds.length} of 2 comparison slots selected.</p>}
+    </div>
+    {loading && <p className="simulation-status" role="status">Loading saved simulation runs…</p>}
+    {error && <p className="simulation-error" role="alert">{error}</p>}
+    {!loading && !records.length && <p className="simulation-help">No completed simulation runs have been saved on this device yet.</p>}
+    {records.length > 0 && <ul className="simulation-saved-runs">
+      {records.map(record => {
+        const selected = selectedIds.includes(record.id);
+        const selectionFull = selectedIds.length >= 2 && !selected;
+        return <li className="simulation-saved-run" key={record.id}>
+          <label className="simulation-saved-run-select">
+            <input
+              type="checkbox"
+              checked={selected}
+              disabled={disabled || selectionFull}
+              onChange={() => onToggle(record.id)}
+              aria-label={`Select ${savedReportTypeLabel(record.type)} from ${savedRunDate(record)} for comparison`}
+            />
+            <span>
+              <strong>{savedReportTypeLabel(record.type)} · {savedReportScenario(record)}</strong>
+              <small>{savedReportSummary(record)} · saved {savedRunDate(record)}</small>
+            </span>
+          </label>
+          <div className="simulation-saved-run-actions">
+            <button type="button" className="simulation-button" disabled={disabled} onClick={() => onOpen(record)}>Open</button>
+            <button type="button" className="simulation-button simulation-delete" disabled={disabled} onClick={() => onDelete(record.id)}>Delete</button>
+          </div>
+        </li>;
+      })}
+    </ul>}
+  </section>;
+}
+
+function SavedRunComparison({ first, second, onOpen, onClear }: {
+  first: SavedSimulationReport;
+  second: SavedSimulationReport;
+  onOpen: (record: SavedSimulationReport) => void;
+  onClear: () => void;
+}) {
+  const rows = savedRunComparisonRows(first, second);
+  return <section className="simulation-saved-comparison" aria-labelledby="simulation-saved-comparison-heading">
+    <div className="simulation-results-header">
+      <div>
+        <h2 id="simulation-saved-comparison-heading">Saved run comparison</h2>
+        <p>These reports were run separately. Their values are shown side by side; equal seeds do not make different configurations statistically independent.</p>
+      </div>
+      <button type="button" className="simulation-button" onClick={onClear}>Clear comparison</button>
+    </div>
+    <div className="simulation-saved-comparison-grid">
+      {[first, second].map((record, index) => <article className="simulation-saved-run-card" key={record.id}>
+        <h3>{index === 0 ? 'First saved run' : 'Second saved run'}</h3>
+        <p><strong>{savedReportTypeLabel(record.type)} · {savedReportScenario(record)}</strong></p>
+        <p className="simulation-help">{savedReportSummary(record)} · saved {savedRunDate(record)}</p>
+        <p className="simulation-help">NPCs: {savedReportNpcNames(record)}</p>
+        <button type="button" className="simulation-button" onClick={() => onOpen(record)}>Open full report</button>
+      </article>)}
+    </div>
+    {rows.length
+      ? <div className="simulation-table-scroll">
+        <table className="simulation-table simulation-saved-comparison-table">
+          <caption>Saved report metrics side by side</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">First saved run</th><th scope="col">Second saved run</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.first}</td><td>{row.second}</td></tr>)}</tbody>
+        </table>
+      </div>
+      : <p className="simulation-help">These saved runs use different report types. Open either full report for the detailed type-specific comparison.</p>}
+  </section>;
+}
+
 export function SimulationLab({ active = true }: { active?: boolean }) {
   const [npcIds, setNpcIds] = useState<string[]>(() => NPCS.slice(0, 2).map(npc => npc.id));
   const [includeSelfPlay, setIncludeSelfPlay] = useState(false);
@@ -1081,6 +1245,10 @@ export function SimulationLab({ active = true }: { active?: boolean }) {
   const [sweepReport, setSweepReport] = useState<SweepReport | null>(null);
   const [selectedSweepLevel, setSelectedSweepLevel] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
+  const [savedReports, setSavedReports] = useState<SavedSimulationReport[]>([]);
+  const [savedReportsLoading, setSavedReportsLoading] = useState(true);
+  const [savedReportsError, setSavedReportsError] = useState('');
+  const [selectedSavedIds, setSelectedSavedIds] = useState<string[]>([]);
   const workerRef = useRef<Worker | null>(null);
   const runIdRef = useRef(0);
   const isRunning = runState === 'running';
@@ -1108,6 +1276,29 @@ export function SimulationLab({ active = true }: { active?: boolean }) {
   const scheduledGames = scheduleReady && parsedGamesPerColor !== null
     ? expectedTotalGames(npcIds.length, parsedGamesPerColor, includeSelfPlay, levelCount)
     : null;
+  const selectedSavedReports = selectedSavedIds
+    .map(id => savedReports.find(record => record.id === id))
+    .filter((record): record is SavedSimulationReport => record !== undefined);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSavedReportsLoading(true);
+    void loadSimulationReports().then(records => {
+      if (cancelled) return;
+      setSavedReports(current => {
+        const storedIds = new Set(records.map(record => record.id));
+        return [...records, ...current.filter(record => !storedIds.has(record.id))]
+          .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+      });
+      setSavedReportsLoading(false);
+      setSavedReportsError('');
+    }).catch(error => {
+      if (cancelled) return;
+      setSavedReportsLoading(false);
+      setSavedReportsError(error instanceof Error ? error.message : 'Saved simulation reports could not be loaded.');
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const cancelRun = useCallback(() => {
     const worker = workerRef.current;
@@ -1136,6 +1327,50 @@ export function SimulationLab({ active = true }: { active?: boolean }) {
       if (checked) selected.add(npcId);
       else selected.delete(npcId);
       return NPCS.filter(npc => selected.has(npc.id)).map(npc => npc.id);
+    });
+  }
+
+  async function persistCompletedReport(nextReport: SimulationReport) {
+    try {
+      const saved = await saveSimulationReport(nextReport);
+      setSavedReports(current => [saved, ...current]);
+      setSavedReportsError('');
+    } catch (error) {
+      setSavedReportsError(error instanceof Error ? `Report completed, but it was not saved locally: ${error.message}` : 'Report completed, but it was not saved locally.');
+    }
+  }
+
+  function openSavedReport(saved: SavedSimulationReport) {
+    if (isRunning) return;
+    if (saved.type === 'experiment') {
+      setReport(saved.report);
+      setSweepReport(null);
+    } else {
+      setSweepReport(saved.report);
+      setReport(null);
+    }
+    setSelectedSweepLevel(null);
+    setErrorMessage('');
+    setRunState('complete');
+  }
+
+  function toggleSavedComparison(id: string) {
+    setSelectedSavedIds(current => current.includes(id)
+      ? current.filter(selectedId => selectedId !== id)
+      : current.length < 2 ? [...current, id] : current);
+  }
+
+  function clearSavedComparison() {
+    setSelectedSavedIds([]);
+  }
+
+  function removeSavedReport(id: string) {
+    void deleteSimulationReport(id).then(() => {
+      setSavedReports(current => current.filter(record => record.id !== id));
+      setSelectedSavedIds(current => current.filter(selectedId => selectedId !== id));
+      setSavedReportsError('');
+    }).catch(error => {
+      setSavedReportsError(error instanceof Error ? error.message : 'The saved simulation report could not be deleted.');
     });
   }
 
@@ -1228,9 +1463,11 @@ export function SimulationLab({ active = true }: { active?: boolean }) {
         if (message.type === 'complete-experiment') {
           setReport(message.report);
           setSweepReport(null);
+          void persistCompletedReport(message.report);
         } else {
           setSweepReport(message.report);
           setReport(null);
+          void persistCompletedReport(message.report);
         }
         setRunState('complete');
       };
@@ -1260,10 +1497,26 @@ export function SimulationLab({ active = true }: { active?: boolean }) {
       <header className="simulation-header">
         <p className="eyebrow">Offline analysis</p>
         <h1 id="simulation-lab-heading">Simulation Lab</h1>
-        <p>Compare the same NPC matchups with baseline and variant upgrades. Simulated ratings stay in this report and never affect live rankings.</p>
-        <p className="simulation-help">Leaving this page cancels a running experiment and discards its unsaved settings and results. Download completed reports before navigating away or reloading.</p>
+        <p>Compare the same NPC matchups with baseline and variant upgrades. Simulated ratings stay in each report and never affect live rankings.</p>
+        <p className="simulation-help">Leaving this page cancels a running experiment. Completed reports are saved in this browser until you delete them, so you can reopen and compare them after returning.</p>
         <p className="simulation-help">Fixed-node NPC choices are deterministic. If no random opening or eligible chance-ability event occurs, repeated games can be identical; a large game count alone is not diverse evidence. Randomized openings can add variation, but those opening moves are not NPC decisions.</p>
       </header>
+      <SavedRunsSection
+        records={savedReports}
+        selectedIds={selectedSavedIds}
+        loading={savedReportsLoading}
+        error={savedReportsError}
+        disabled={isRunning}
+        onToggle={toggleSavedComparison}
+        onOpen={openSavedReport}
+        onDelete={removeSavedReport}
+      />
+      {selectedSavedReports.length === 2 && <SavedRunComparison
+        first={selectedSavedReports[0]}
+        second={selectedSavedReports[1]}
+        onOpen={openSavedReport}
+        onClear={clearSavedComparison}
+      />}
       <form noValidate onSubmit={runSimulation}>
         <fieldset className="simulation-configuration" disabled={isRunning}>
           <legend>Experiment controls</legend>

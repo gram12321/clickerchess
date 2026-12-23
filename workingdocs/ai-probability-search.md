@@ -9,28 +9,34 @@ Monte Carlo tree search.
 
 ## Current approach: exact chance branches
 
-The engine currently uses bounded alpha-beta search. For the 10% ranged-evade
-effect, it searches the hit and evade positions and computes their expected
-score:
+The engine currently uses bounded alpha-beta search and enumerates both
+outcomes for each of its documented binary chance effects:
 
 ```text
 expected score = 0.90 × hit score + 0.10 × evade score
+expected score = 0.80 × normal-damage score + 0.20 × double-damage score
 ```
 
-The actual game still rolls once using the normal game rule. The AI evaluates
-both possible consequences before choosing its action. Chance outcomes are
-searched with full windows so that a pruned alpha-beta bound is not mistaken
-for an exact value in the weighted average. Search depth decreases once for
-the action, and the node budget still applies. A displayed principal variation
-can show only one continuation; it follows the more likely hit outcome.
+The first equation is ranged evasion: the attack hits or the target evades. The
+second is Knight double damage: `KNIGHT_DOUBLE_DAMAGE_CHANCE` is `0.20`, so the
+Knight deals normal or double damage. These are game-rule probabilities, not
+performance measurements.
+
+The actual game rolls once using the normal game rule. The AI evaluates each
+possible consequence before choosing its action. Chance outcomes are searched
+with full windows so that a pruned alpha-beta bound is not mistaken for an
+exact value in the weighted average. Search depth decreases once for the
+action, and the node budget still applies. A displayed principal variation can
+show only one continuation through a chance node; it follows the more likely
+outcome (a hit for ranged evasion, normal damage for the Knight effect).
 
 Exact branching is a good fit when a random event has few outcomes and only a
 small number of chance events occur within the search horizon. One two-outcome
 event roughly doubles the affected continuation work. Repeated independent
 two-outcome events can create up to `2^n` outcome paths for `n` events before
 pruning and other search structure are considered. This is a worst-case shape,
-not a performance forecast: event frequency, action availability, depth and
-pruning all matter.
+not a performance forecast: event frequency, action availability, depth,
+branch type, and pruning all matter.
 
 ## Possible next steps before Monte Carlo
 
@@ -64,10 +70,10 @@ many outcomes or repeated randomness in a single search horizon.
 Monte Carlo replaces exhaustive outcome coverage with sampled estimates. It
 can make large chance spaces tractable, but results may be noisy and need
 enough simulations to compare candidate actions reliably. It is not
-automatically faster or stronger for the current single 10% evade mechanic.
-Keep exact weighted branching while the measured cost is acceptable; revisit
-the algorithm when data shows a bottleneck rather than on a hypothetical
-future mechanic count.
+automatically faster or stronger for the current ranged-evasion and Knight
+double-damage effects. Keep exact weighted branching while the measured cost
+is acceptable; revisit the algorithm when data shows a bottleneck rather than
+on a hypothetical future mechanic count.
 
 ## Related documentation
 

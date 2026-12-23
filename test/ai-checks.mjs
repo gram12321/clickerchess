@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyAction, getLegalActions, createInitialGame } from '../src/game/rpg.ts';
-import { evaluatePosition } from '../src/ai/evaluate.ts';
+import { evaluatePosition, evaluatePositionWithCurrentLegalActions } from '../src/ai/evaluate.ts';
 import { findBestAction } from '../src/ai/search.ts';
 
 const initial = createInitialGame();
@@ -24,6 +24,29 @@ test('evaluation is symmetric and assigns terminal win, loss, and draw scores', 
   assert.ok(evaluatePosition(whiteWin, 'black') < 0);
   assert.ok(evaluatePosition(blackWin, 'white') < 0);
   assert.equal(evaluatePosition(draw, 'white'), 0);
+});
+
+test('evaluation reuses current-turn actions without changing mobility or terminal scores', () => {
+  const state = position({ ...kings(), a2: unit('a2') }, { turn: 'black' });
+  const currentActions = getLegalActions(state);
+  const whiteActions = getLegalActions({ ...state, turn: 'white' });
+  assert.notEqual(currentActions.length, whiteActions.length);
+
+  for (const perspective of ['white', 'black']) {
+    assert.equal(
+      evaluatePositionWithCurrentLegalActions(state, perspective, currentActions),
+      evaluatePosition(state, perspective),
+    );
+  }
+
+  const won = { ...state, status: 'won', winner: 'black' };
+  assert.equal(
+    evaluatePositionWithCurrentLegalActions(won, 'white', currentActions),
+    evaluatePosition(won, 'white'),
+  );
+  const actionless = position({}, { turn: 'black' });
+  assert.equal(evaluatePositionWithCurrentLegalActions(actionless, 'white', []), evaluatePosition(actionless, 'white'));
+  assert.equal(evaluatePosition(actionless, 'white'), 0);
 });
 
 test('search chooses an immediate king-defeat win', () => {

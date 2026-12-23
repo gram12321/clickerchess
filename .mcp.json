@@ -1,0 +1,14 @@
+{
+	"mcpServers": {
+		"blender": {
+			"type": "stdio",
+			"command": "C:\\Users\\Kristian\\.local\\bin\\uv.exe",
+			"args": [
+				"--directory",
+				"C:\\Users\\Kristian\\blender_mcp\\mcp",
+				"run",
+				"blender-mcp"
+			]
+		}
+	}
+}

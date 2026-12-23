@@ -1,7 +1,15 @@
 // Run with a Node version that supports TypeScript type stripping: node --test test/rpg-checks.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, createInitialGame, defaultSetup, getLegalActions } from '../src/game/rpg.ts';
+import {
+  applyAction,
+  createInitialGame,
+  defaultSetup,
+  getCheckThreats,
+  getLegalActions,
+  getPseudoLegalActions,
+} from '../src/game/rpg.ts';
+import { hasLegalAction } from '../src/game/actions.ts';
 
 const initial = createInitialGame();
 const unit = (square, changes = {}) => ({ ...initial.board[square], ...changes });
@@ -9,6 +17,159 @@ const game = (board, changes = {}) => ({ ...createInitialGame(), board, position
 const act = (state, kind, from, to, extra = {}, random = () => 0.5) => applyAction(state, { kind, from, to, ...extra }, random);
 const has = (state, kind, from, to) => getLegalActions(state, from).some(action => action.kind === kind && action.to === to);
 const kings = () => ({ e1: unit('e1'), e8: unit('e8') });
+const referenceCheckThreats = (state, color = state.turn) => {
+  const kingSquare = Object.keys(state.board).find(square =>
+    state.board[square]?.color === color && state.board[square]?.type === 'king');
+  if (!kingSquare) return [];
+  const king = state.board[kingSquare];
+  const opponent = color === 'white' ? 'black' : 'white';
+  const threats = [];
+  for (const [from, attacker] of Object.entries(state.board)) {
+    if (!attacker || attacker.color !== opponent) continue;
+    // The historical threat scan called collectActions directly, bypassing its public status guard.
+    for (const action of getPseudoLegalActions({ ...state, status: 'playing', turn: attacker.color }, from)) {
+      if (action.to !== kingSquare || (action.kind !== 'melee' && action.kind !== 'ranged')) continue;
+      const damage = action.kind === 'ranged' ? attacker.rangedDamage : attacker.damage;
+      threats.push({
+        id: attacker.id,
+        square: from,
+        kind: action.kind,
+        damage,
+        lethal: damage >= king.hp && !(action.kind === 'ranged' && king.evade),
+      });
+    }
+  }
+  return threats;
+};
+
+test('check threats match pseudo-action reference across special geometry and actions', () => {
+  const promotion = game({
+    e1: unit('e1'),
+    g7: unit('a2', { moved: true }),
+    h8: unit('e8', { hp: 100, maxHp: 100 }),
+  }, { turn: 'black' });
+  const rangedEvade = game({
+    e4: unit('e1', { hp: 100, maxHp: 100, evade: true }),
+    e8: unit('a8', { ranged: true, range: 4, rangedDamage: 100 }),
+  });
+  const ordered = game({
+    e4: unit('e1'),
+    e8: unit('a8', { ranged: true, range: 4, rangedDamage: 100 }),
+    b7: unit('c8'),
+    f5: unit('a7'),
+    h8: unit('e8'),
+  });
+  const terminalThreat = game({
+    e1: unit('e1'),
+    e8: unit('a8'),
+    h8: unit('e8'),
+  }, { status: 'won' });
+  const positions = [
+    game({ e4: unit('e1'), d5: unit('a7') }),
+    game({ e4: unit('e1'), f6: unit('b8', { doubleDamage: true }) }),
+    game({ e4: unit('e1'), b7: unit('c8') }),
+    game({ e4: unit('e1'), e8: unit('a8') }),
+    game({ e4: unit('e1'), h7: unit('d8') }),
+    game({ e4: unit('e1'), e5: unit('e8') }),
+    rangedEvade,
+    ordered,
+    game({ e4: unit('e1'), e8: unit('a8', { ranged: true, range: 4 }), e6: unit('a7') }),
+    promotion,
+    terminalThreat,
+    { ...terminalThreat, status: 'draw' },
+    game({ e1: unit('e1'), e5: unit('e2', { moved: true }), d5: unit('d7', { moved: true }) }, {
+      enPassant: { target: 'd6', pawn: 'd5' },
+    }),
+    game({ e1: unit('e1'), e8: unit('e8'), h8: unit('h8') }),
+    { ...game({ e1: unit('e1'), a8: unit('a8') }), status: 'won' },
+  ];
+
+  assert.equal(referenceCheckThreats(promotion, 'black').length, 4);
+  assert.equal(getCheckThreats(promotion, 'black').length, 4);
+  assert.equal(referenceCheckThreats(terminalThreat).length, 1);
+  assert.deepEqual(getCheckThreats(terminalThreat), referenceCheckThreats(terminalThreat));
+  assert.deepEqual(getCheckThreats({ ...terminalThreat, status: 'draw' }), referenceCheckThreats({ ...terminalThreat, status: 'draw' }));
+  assert.deepEqual(getCheckThreats(ordered).map(({ square, kind }) => `${square}:${kind}`), [
+    'e8:melee',
+    'e8:ranged',
+    'b7:melee',
+    'f5:melee',
+  ]);
+  assert.deepEqual(getCheckThreats(rangedEvade), [
+    { id: rangedEvade.board.e8.id, square: 'e8', kind: 'melee', damage: 200, lethal: true },
+    { id: rangedEvade.board.e8.id, square: 'e8', kind: 'ranged', damage: 100, lethal: false },
+  ]);
+  for (const state of positions) {
+    for (const color of ['white', 'black']) {
+      assert.deepEqual(getCheckThreats(state, color), referenceCheckThreats(state, color));
+    }
+  }
+  for (const origin of ['a7', 'b8', 'c8', 'a8', 'd8', 'e8']) {
+    const piece = initial.board[origin];
+    const ranged = piece.type === 'bishop' || piece.type === 'rook' || piece.type === 'queen';
+    for (const file of 'abcdefgh') {
+      for (const rank of '12345678') {
+        const from = `${file}${rank}`;
+        if (from === 'e4') continue;
+        const attacker = { ...piece, ranged, range: 7, rangedDamage: 120 };
+        const state = { ...initial, board: { e4: unit('e1'), [from]: attacker } };
+        assert.deepEqual(
+          getCheckThreats(state, 'white'),
+          referenceCheckThreats(state, 'white'),
+          `${piece.type} at ${from}`,
+        );
+      }
+    }
+  }
+});
+
+test('hasLegalAction matches full action existence across response tiers and previews', () => {
+  const attackFallback = game({
+    a1: unit('e1', { hp: 8 }),
+    h8: unit('e8'),
+    a2: unit('a2'),
+    b1: unit('b2'),
+    b2: unit('c2'),
+    b3: unit('b8'),
+    d2: unit('b1'),
+  });
+  const ordinaryFallback = game({
+    a1: unit('e1', { hp: 8 }),
+    h8: unit('e8'),
+    a2: unit('a2'),
+    b1: unit('a1'),
+    b2: unit('b2'),
+    c2: unit('b8'),
+  });
+  const positions = [
+    createInitialGame(),
+    game({ e1: unit('e1') }, { turn: 'black' }),
+    game(kings(), { status: 'won' }),
+    game({ e1: unit('e1'), a8: unit('e8'), d2: unit('d7'), e3: unit('a8'), e2: unit('a2') }),
+    game({ e1: unit('e1'), h8: unit('e8'), d2: unit('d7'), f2: unit('f7'), d1: unit('d1') }),
+    attackFallback,
+    ordinaryFallback,
+    game({
+      e4: unit('e1'),
+      e5: unit('e2', { moved: true }),
+      d5: unit('a7', { moved: true }),
+      h8: unit('e8'),
+    }, { enPassant: { target: 'd6', pawn: 'd5' } }),
+    game({ e2: unit('e1'), h8: unit('e8'), d3: unit('d8', { hp: 400 }), b2: unit('b1', { doubleDamage: true }) }),
+    game({ e1: unit('e1'), h8: unit('e8'), a7: unit('a2', { moved: true }) }),
+    game({
+      e1: unit('e1', { hp: 100, evade: true }),
+      h8: unit('e8'),
+      e4: unit('a8', { ranged: true, range: 4, rangedDamage: 100 }),
+    }),
+    game({ e1: unit('e1'), h1: unit('h1'), e8: unit('e8') }),
+    game({ e1: unit('e1'), e2: unit('e8') }),
+  ];
+
+  for (const state of positions) {
+    assert.equal(hasLegalAction(state), getLegalActions(state).length > 0);
+  }
+});
 
 test('initial classes, health, damage and independent setup upgrades', () => {
   const setup = defaultSetup();

@@ -11,8 +11,9 @@ status.
   for the integration plan.
 - Target: a browser-based game using React and TypeScript.
 - Persistence: local player names, the signed-in player choice, ranked ratings,
-  and match history are stored in the game's IndexedDB database; active battles
-  are not saved. Ranked play uses Web Locks for cross-tab exclusion.
+  match history, and completed Simulation Lab reports are stored in the game's
+  IndexedDB database; active battles are not saved. Ranked play uses Web Locks
+  for cross-tab exclusion.
 - Accounts: local name-only player profiles have no security or remote identity.
 - Backend: none currently. Supabase is only a possible future option if a
   concrete need for a database arises.
@@ -33,7 +34,7 @@ status.
 | Game rules | A local TypeScript RPG rules engine supplies actions and outcomes | See [gameflow.md](gameflow.md) for special and draw-rule limits |
 | Build tooling | Vite 8.4.4 with `@vitejs/plugin-react` 6.3.1 | Deployment and supported browsers |
 | Package manager | pnpm 12.29.0 | CI setup |
-| Persistence | Local player names, selected player, NPC ratings and histories use the game IndexedDB database; Web Locks coordinate ranked matches | In-progress battle saves and future schema migrations |
+| Persistence | Local player names, selected player, NPC ratings, match histories, and completed Simulation Lab reports use the game IndexedDB database; Web Locks coordinate ranked matches | In-progress battle saves and future schema migrations |
 | Rendering | Experimental 3D battlefield using Three.js, with a 2D board; eventual 3D-only view intended | Final assets and accessibility implementation |
 | Server-side data | Not needed for the current direction | Whether a future database is needed |
 | Accounts | Name-only local profiles are implemented without security or remote identity | Any future authentication design |

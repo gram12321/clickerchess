@@ -1,8 +1,8 @@
 ﻿import { getLegalActions } from '../game/actions.ts';
-import { applyAction } from '../game/rpg.ts';
+import { applyActionAssumingLegalForSearch } from '../game/rpg.ts';
 import { EVADE_CHANCE, KNIGHT_DOUBLE_DAMAGE_CHANCE } from '../game/rules.ts';
 import type { Action, Color, Game } from '../game/types.ts';
-import { evaluatePosition, WIN_SCORE } from './evaluate.ts';
+import { evaluatePositionWithCurrentLegalActions, WIN_SCORE } from './evaluate.ts';
 
 export type NodeResult = { score: number; principalVariation: Action[] };
 export const actionKey = (action: Action) => `${action.kind}\u0000${action.from}\u0000${action.to}\u0000${action.promotion ?? ''}`;
@@ -28,7 +28,7 @@ export function createSearchCore(perspective: Color, countNode: () => void) {
         ? [{ probability: EVADE_CHANCE, roll: 0 }, { probability: 1 - EVADE_CHANCE, roll: EVADE_CHANCE }]
         : [{ probability: 1 - KNIGHT_DOUBLE_DAMAGE_CHANCE, roll: KNIGHT_DOUBLE_DAMAGE_CHANCE }, { probability: KNIGHT_DOUBLE_DAMAGE_CHANCE, roll: 0 }];
       const searched = outcomes.map(outcome => {
-        const next = applyAction(state, action, () => outcome.roll);
+        const next = applyActionAssumingLegalForSearch(state, action, () => outcome.roll);
         const before = mateNodes;
         const result = search(next, depth, -Infinity, Infinity, ply);
         if (mateNodes === before) capture?.(next, result);
@@ -37,7 +37,7 @@ export function createSearchCore(perspective: Color, countNode: () => void) {
       const likely = searched.reduce((best, outcome) => outcome.probability > best.probability ? outcome : best);
       return { score: searched.reduce((score, outcome) => score + outcome.probability * outcome.result.score, 0), principalVariation: [action, ...likely.result.principalVariation] };
     }
-    const next = applyAction(state, action, () => { throw new Error('Unexpected random outcome in search.'); });
+    const next = applyActionAssumingLegalForSearch(state, action, () => { throw new Error('Unexpected random outcome in search.'); });
     const before = mateNodes;
     const child = search(next, depth, alpha, beta, ply);
     if (mateNodes === before) capture?.(next, child);
@@ -50,9 +50,11 @@ export function createSearchCore(perspective: Color, countNode: () => void) {
       if (terminal !== 0) mateNodes += 1;
       return { score: terminal, principalVariation: [] };
     }
-    const choices = orderedActions(state);
+    const choices = depth === 0 ? getLegalActions(state) : orderedActions(state);
     if (!choices.length) return { score: 0, principalVariation: [] };
-    if (depth === 0) return { score: evaluatePosition(state, perspective), principalVariation: [] };
+    if (depth === 0) {
+      return { score: evaluatePositionWithCurrentLegalActions(state, perspective, choices), principalVariation: [] };
+    }
     const maximizing = state.turn === perspective;
     let alpha = alphaIn, beta = betaIn;
     let best: NodeResult = { score: maximizing ? -Infinity : Infinity, principalVariation: [] };

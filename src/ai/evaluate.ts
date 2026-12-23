@@ -1,4 +1,4 @@
-import type { Color, Game, Unit } from '../game/types.ts';
+import type { Action, Color, Game, Unit } from '../game/types.ts';
 import { getLegalActions } from '../game/actions.ts';
 import { opposite } from '../game/pieceTypes.ts';
 import { PIECE_STATS, RANGED_DAMAGE, RANGED_RANGE, SLIDING_MAX_DISTANCE } from '../game/rules.ts';
@@ -56,17 +56,33 @@ function materialScore(game: Game, perspective: Color): number {
   return score;
 }
 
-function mobilityScore(game: Game, perspective: Color): number {
-  const perspectiveActions = getLegalActions({ ...game, turn: perspective }).length;
-  const opponentActions = getLegalActions({ ...game, turn: opposite(perspective) }).length;
+function mobilityScore(game: Game, perspective: Color, currentActions: readonly Action[]): number {
+  const opponent = opposite(perspective);
+  const perspectiveActions = game.turn === perspective
+    ? currentActions.length
+    : getLegalActions({ ...game, turn: perspective }).length;
+  const opponentActions = game.turn === opponent
+    ? currentActions.length
+    : getLegalActions({ ...game, turn: opponent }).length;
   return (perspectiveActions - opponentActions) * MOBILITY_WEIGHT;
+}
+
+function scorePosition(game: Game, perspective: Color, currentActions: readonly Action[]): number {
+  if (!currentActions.length) return 0;
+  const score = materialScore(game, perspective) + mobilityScore(game, perspective, currentActions);
+  return Math.max(-MAX_HEURISTIC_SCORE, Math.min(MAX_HEURISTIC_SCORE, score));
+}
+
+/** @internal Reuses legal actions already generated for the current search state. */
+export function evaluatePositionWithCurrentLegalActions(game: Game, perspective: Color, currentActions: readonly Action[]): number {
+  const terminal = terminalScore(game, perspective);
+  if (terminal !== undefined) return terminal;
+  return scorePosition(game, perspective, currentActions);
 }
 
 /** Evaluate a position from one fixed player's perspective. Positive is good for that player. */
 export function evaluatePosition(game: Game, perspective: Color): number {
   const terminal = terminalScore(game, perspective);
   if (terminal !== undefined) return terminal;
-  if (getLegalActions(game).length === 0) return 0;
-  const score = materialScore(game, perspective) + mobilityScore(game, perspective);
-  return Math.max(-MAX_HEURISTIC_SCORE, Math.min(MAX_HEURISTIC_SCORE, score));
+  return scorePosition(game, perspective, getLegalActions(game));
 }

@@ -58,16 +58,20 @@ abilities and stat upgrades. A one-stat sweep compares multiple upgrade levels
 against the same baseline. Starting positions, node and ply limits, seeds,
 opening plies and the number of games are configurable; large experiments can
 be slow and can be cancelled. Capped games are unfinished, not draws. Leaving
-the lab cancels a running experiment and discards its unsaved settings and
-results; export completed reports before navigating away or reloading.
+the lab cancels a running experiment and discards its unsaved configuration and
+partial results; completed reports are saved automatically in the game-wide
+IndexedDB database until deleted. The saved-runs list can reopen a report after
+navigation or reload, and two saved reports can be selected for a side-by-side
+comparison. Export completed reports when a portable copy is needed.
 
 Results include paired outcomes and action changes, color and NPC matchup
 records, per-piece activity, search-limit diagnostics, provisional offline
-ratings, and individual move histories. JSON export includes the configuration,
-match histories, NPC profiles and selected rule constants. The offline ratings
-start from seeded NPC ratings, depend on match order and are not calibrated
-against humans. They do not automatically alter the live rankings. Synthetic
-scenario ratings should not be compared directly to normal-start ratings.
+ratings, and individual move histories. JSON export and saved reports include
+the configuration, match histories, NPC profiles and selected rule constants.
+The offline ratings start from seeded NPC ratings, depend on match order and are
+not calibrated against humans. They do not automatically alter the live
+rankings. Synthetic scenario ratings should not be compared directly to
+normal-start ratings.
 
 Fixed-node simulations do not reproduce the live NPCs' time-limited searches
 exactly. Search and action choices are deterministic, so repeated seeds without

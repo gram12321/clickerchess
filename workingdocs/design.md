@@ -11,7 +11,7 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 | Broader player loop | Chess-first RPG units with setup-phase upgrades and local NPC ratings; longer-term progression is deferred; see the [RPG plan](plansandtask/completed/chess-rpg.md) | First slice implemented; progression open |
 | Rendering direction | A character-based 3D battlefield is being prototyped alongside a 2D board; the intended eventual view is 3D only | Direction chosen; implementation and accessibility details open |
 | Graphics library | Three.js is installed for the 3D prototype; PixiJS remains a candidate for 2D | Final architecture open |
-| Broader persistence | Local player names, selected player, ranked NPC ratings and histories use IndexedDB; see [gameflow](gameflow.md) | In-progress battle saves and future migration strategy remain open |
+| Broader persistence | Local player names, selected player, ranked NPC ratings and histories, and completed Simulation Lab reports use IndexedDB; see [gameflow](gameflow.md) | In-progress battle saves and future migration strategy remain open |
 | Hosting and deployment | Not established | Open |
 | Battlefield visual direction and production assets | Character-based 3D battlefield is prototyped; pawn guards are more detailed than the other procedural roles | Open |
 | Accessibility and interaction details | 3D pointer interactions coexist with an expandable semantic 2D board; camera rotation and zoom use mouse gestures | Further design and testing open |

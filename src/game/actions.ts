@@ -117,28 +117,7 @@ export function getCheckResponse(game: Game, from?: string): { mode: 'none' | 'd
   // The fallback tier is a property of the whole position, not of the
   // currently selected piece. A different unit may have a proper defense.
   const actions = getPseudoLegalActions(game, threats.length ? undefined : from);
-  const defenses = actions.filter(action => {
-    const actor = game.board[action.from];
-    const target = game.board[action.to];
-    const kingAttack = actor?.type === 'king' && action.kind === 'melee' && target?.type === 'king';
-    const before = kingAttack ? threats.filter(t => game.board[t.square]?.type !== 'king') : threats;
-    const priority = before.some(t => t.lethal) ? 'lethal' : before.some(t => t.kind === 'melee') ? 'melee' : 'ranged';
-    const originalCheckers = new Set(before.filter(t => priority === 'lethal' ? t.lethal : t.kind === priority).map(t => t.id));
-    return previewBoards(game, action).every(board => {
-      let after = getCheckThreats({ ...game, board });
-      // Kings can approach each other and exchange melee blows, but neither
-      // action excuses checks from other units.
-      if (kingAttack || (actor?.type === 'king' && action.kind === 'move')) {
-        after = after.filter(t => game.board[t.square]?.type !== 'king');
-      }
-      if (after.some(now => now.lethal && !before.some(old => old.lethal && old.id === now.id))) return false;
-      if (compareThreats(after, before) > 0) return false;
-      if (actor?.type === 'king' && action.kind === 'move' && before.length) return compareThreats(after, before) < 0;
-      if (actor?.type === 'king' && action.kind === 'melee' && before.some(threat => threat.id === target?.id && threat.kind === 'melee')) return true;
-      if (!before.length) return !after.length;
-      return [...originalCheckers].some(id => !after.some(now => now.id === id && (priority === 'lethal' ? now.lethal : priority === 'melee' ? now.kind === 'melee' : true)));
-    });
-  });
+  const defenses = actions.filter(action => isDefense(game, action, threats));
   let legal = defenses;
   let mode: 'none' | 'defend' | 'attack' | 'any' = threats.length ? 'defend' : 'none';
   if (threats.length && !defenses.length) {
@@ -150,6 +129,28 @@ export function getCheckResponse(game: Game, from?: string): { mode: 'none' | 'd
     mode = attacks.length ? 'attack' : 'any';
   }
   return { mode, actions: from === undefined ? legal : legal.filter(action => action.from === from) };
+}
+
+function isDefense(game: Game, action: Action, threats: CheckThreat[]): boolean {
+  const actor = game.board[action.from];
+  const target = game.board[action.to];
+  const kingAttack = actor?.type === 'king' && action.kind === 'melee' && target?.type === 'king';
+  const before = kingAttack ? threats.filter(t => game.board[t.square]?.type !== 'king') : threats;
+  const priority = before.some(t => t.lethal) ? 'lethal' : before.some(t => t.kind === 'melee') ? 'melee' : 'ranged';
+  const originalCheckers = new Set(before.filter(t => priority === 'lethal' ? t.lethal : t.kind === priority).map(t => t.id));
+  return previewBoards(game, action).every(board => {
+    let after = getCheckThreats({ ...game, board });
+    // Kings can approach and trade melee blows, but neither action excuses checks from other units.
+    if (kingAttack || (actor?.type === 'king' && action.kind === 'move')) {
+      after = after.filter(t => game.board[t.square]?.type !== 'king');
+    }
+    if (after.some(now => now.lethal && !before.some(old => old.lethal && old.id === now.id))) return false;
+    if (compareThreats(after, before) > 0) return false;
+    if (actor?.type === 'king' && action.kind === 'move' && before.length) return compareThreats(after, before) < 0;
+    if (actor?.type === 'king' && action.kind === 'melee' && before.some(threat => threat.id === target?.id && threat.kind === 'melee')) return true;
+    if (!before.length) return !after.length;
+    return [...originalCheckers].some(id => !after.some(now => now.id === id && (priority === 'lethal' ? now.lethal : priority === 'melee' ? now.kind === 'melee' : true)));
+  });
 }
 
 function compareThreats(a: CheckThreat[], b: CheckThreat[]): number {
@@ -205,34 +206,96 @@ function previewBoard(game: Game, action: Action, damage: number): Game['board']
   return board;
 }
 
+function somePseudoAction(game: Game, accepts: (action: Action) => boolean): boolean {
+  if (game.status !== 'playing') return false;
+  const actions: Action[] = [];
+  for (const origin of Object.keys(game.board)) {
+    collectActions(game, origin, actions);
+    for (const action of actions) if (accepts(action)) return true;
+    actions.length = 0;
+  }
+  return false;
+}
+
 export function hasLegalAction(game: Game): boolean {
-  return getLegalActions(game).length > 0;
+  if (game.status !== 'playing') return false;
+  const threats = getCheckThreats(game);
+  // Under check, response tiers choose defenses, checker attacks, or all pseudo-actions.
+  if (threats.length) return somePseudoAction(game, () => true);
+  return somePseudoAction(game, action => isDefense(game, action, threats));
 }
 
 export type CheckThreat = { id: string; square: string; kind: 'melee' | 'ranged'; lethal: boolean; damage: number };
 
+function attackDistance(unit: Unit, dx: number, dy: number): number | undefined {
+  const absX = Math.abs(dx), absY = Math.abs(dy);
+  if (unit.type === 'pawn') return absX === 1 && dy === (unit.color === 'white' ? 1 : -1) ? 1 : undefined;
+  if (unit.type === 'knight') return (absX === 1 && absY === 2) || (absX === 2 && absY === 1) ? 1 : undefined;
+  if (unit.type === 'king') return Math.max(absX, absY) === 1 ? 1 : undefined;
+
+  const distance = Math.max(absX, absY);
+  if (distance > SLIDING_MAX_DISTANCE) return undefined;
+  const orthogonal = (dx === 0) !== (dy === 0);
+  const diagonal = absX > 0 && absX === absY;
+  if (unit.type === 'bishop' && diagonal) return distance;
+  if (unit.type === 'rook' && orthogonal) return distance;
+  if (unit.type === 'queen' && (orthogonal || diagonal)) return distance;
+  return undefined;
+}
+
+function clearRay(board: Game['board'], x: number, y: number, dx: number, dy: number, distance: number): boolean {
+  const stepX = Math.sign(dx), stepY = Math.sign(dy);
+  for (let step = 1; step < distance; step++) {
+    const square = squareAt(x + stepX * step, y + stepY * step);
+    if (!square || board[square]) return false;
+  }
+  return true;
+}
+
+function appendThreat(threats: CheckThreat[], attacker: Unit, square: string, king: Unit, kind: CheckThreat['kind']) {
+  const damage = kind === 'ranged' ? attacker.rangedDamage : attacker.damage;
+  threats.push({
+    id: attacker.id,
+    square,
+    kind,
+    damage,
+    lethal: damage >= king.hp && !(kind === 'ranged' && king.evade),
+  });
+}
+
 /** Direct attacks on the current player's King. Ranged evade makes a threat nonlethal. */
 export function getCheckThreats(game: Game, color: Unit['color'] = game.turn): CheckThreat[] {
-  const kingSquare = Object.keys(game.board).find(square => game.board[square]?.color === color && game.board[square]?.type === 'king');
-  if (!kingSquare) return [];
+  const board = game.board;
+  const squares = Object.keys(board);
+  let kingSquare: string | undefined;
+  for (const square of squares) {
+    const unit = board[square];
+    if (unit?.color === color && unit.type === 'king') {
+      kingSquare = square;
+      break;
+    }
+  }
+  if (!kingSquare || !isSquare(kingSquare)) return [];
+  const king = board[kingSquare]!;
+  const [kingX, kingY] = coordinate(kingSquare);
   const opponent = color === 'white' ? 'black' : 'white';
   const threats: CheckThreat[] = [];
-  for (const [from, unit] of Object.entries(game.board)) {
-    if (!unit || unit.color !== opponent) continue;
-    for (const action of collectPseudoActions(game, from)) {
-      if (action.to !== kingSquare || (action.kind !== 'melee' && action.kind !== 'ranged')) continue;
-      const damage = action.kind === 'ranged' ? unit.rangedDamage : unit.damage;
-      threats.push({ id: unit.id, square: from, kind: action.kind, damage, lethal: damage >= game.board[kingSquare]!.hp && !(action.kind === 'ranged' && game.board[kingSquare]!.evade) });
+  // Only inspect geometry aimed at the king rather than building every opponent's pseudo-action list.
+  for (const from of squares) {
+    const attacker = board[from];
+    if (!attacker || attacker.color !== opponent || !isSquare(from)) continue;
+    const [x, y] = coordinate(from);
+    const dx = kingX - x, dy = kingY - y;
+    const distance = attackDistance(attacker, dx, dy);
+    if (distance === undefined) continue;
+    if (slides(attacker.type) && !clearRay(board, x, y, dx, dy, distance)) continue;
+
+    const promotions = attacker.type === 'pawn' && king.hp <= attacker.damage &&
+      PAWN_PROMOTION_RANKS.some(rank => rank === kingSquare[1]) ? PROMOTIONS.length : 1;
+    for (let index = 0; index < promotions; index++) appendThreat(threats, attacker, from, king, 'melee');
+    if (slides(attacker.type) && attacker.ranged && distance <= attacker.range) {
+      appendThreat(threats, attacker, from, king, 'ranged');
     }
   }
   return threats;
-}
-
-function collectPseudoActions(game: Game, from: string): Action[] {
-  const actions: Action[] = [];
-  const unit = game.board[from];
-  if (!unit) return actions;
-  // Threats use the opponent's geometry without changing the state under test.
-  collectActions({ ...game, turn: unit.color }, from, actions);
-  return actions;
 }
