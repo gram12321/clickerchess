@@ -1,18 +1,52 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createScene, type BattlefieldState, type SceneController } from './battlefieldScene';
+import type { BattlefieldState, SceneController } from './battlefieldScene';
 import './battlefield.css';
 
-export function Battlefield3D({ evaluationRail, ...props }: BattlefieldState & { evaluationRail?: ReactNode }) {
+type Battlefield3DProps = BattlefieldState & { evaluationRail?: ReactNode; active?: boolean };
+
+export function Battlefield3D({ evaluationRail, active = true, ...props }: Battlefield3DProps) {
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<SceneController | null>(null);
+  const activeRef = useRef(active);
   const [unavailable, setUnavailable] = useState(false);
+  activeRef.current = active;
+
   useEffect(() => {
     if (!host.current) return;
-    try { controller.current = createScene(host.current, props); }
-    catch (error) { console.error('Unable to initialize 3D battlefield:', error); setUnavailable(true); }
-    return () => { controller.current?.dispose(); controller.current = null; };
+    let disposed = false;
+    async function mountScene() {
+      try {
+        const { createScene } = await import('./battlefieldScene');
+        if (disposed || !host.current) return;
+        const next = createScene(host.current, props);
+        if (disposed) {
+          next.dispose();
+          return;
+        }
+        controller.current = next;
+        next.update(props);
+        next.setActive(activeRef.current);
+      } catch (error) {
+        if (disposed) return;
+        console.error('Unable to initialize 3D battlefield:', error);
+        setUnavailable(true);
+      }
+    }
+    void mountScene();
+    return () => {
+      disposed = true;
+      controller.current?.dispose();
+      controller.current = null;
+    };
   }, []);
-  useEffect(() => { controller.current?.update(props); });
+
+  useEffect(() => {
+    const next = controller.current;
+    if (!next) return;
+    next.setActive(active);
+    if (active) next.update(props);
+  }, [active, props]);
+
   return <>
     <div className={`battlefield-visual${evaluationRail ? ' has-evaluation' : ''}`}>
       {evaluationRail}

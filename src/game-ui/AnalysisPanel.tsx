@@ -29,8 +29,8 @@ function lineScore(game: Game, result: AnalysisResult, line: AnalysisLine): stri
   }).label;
 }
 
-function AnalysisContent({ game, options, onResult }: { game: Game; options: { maxDepth: number; maxTimeMs: number; continueAfterTime: boolean; maxLines: number }; onResult: (game: Game, result: AnalysisResult) => void }) {
-  const analysis = useAnalysis(game, true, options);
+function AnalysisContent({ game, active, options, onResult }: { game: Game; active: boolean; options: { maxDepth: number; maxTimeMs: number; continueAfterTime: boolean; maxLines: number }; onResult: (game: Game, result: AnalysisResult) => void }) {
+  const analysis = useAnalysis(game, active, options);
   useEffect(() => { if (analysis.status === 'ready') onResult(game, analysis.result); }, [game, analysis, onResult]);
   if (analysis.status === 'pending') return <div className="analysis-progress"><p className="analysis-status" role="status">Preparing search: up to depth {options.maxDepth} moves, showing {options.maxLines} candidate {options.maxLines === 1 ? 'line' : 'lines'}. Results appear after each completed depth.{options.continueAfterTime ? ` Search continues beyond the ${options.maxTimeMs / 1000}s time budget, up to the selected depth or safety cap.` : ` Search stops at the ${options.maxTimeMs / 1000}s budget.`}</p><progress aria-label="Analysis search is starting" /></div>;
   if (analysis.status === 'error') return <p className="analysis-status" role="status">The analysis worker stopped unexpectedly before returning a result. Close and reopen to retry. Your position was not changed.</p>;
@@ -63,7 +63,7 @@ function AnalysisContent({ game, options, onResult }: { game: Game; options: { m
   </>;
 }
 
-export function AnalysisPanel({ game, onResult }: { game: Game; onResult: (game: Game, result: AnalysisResult) => void }) {
+export function AnalysisPanel({ game, active = true, onResult }: { game: Game; active?: boolean; onResult: (game: Game, result: AnalysisResult) => void }) {
   const [open, setOpen] = useState(false);
   const [maxDepth, setMaxDepth] = useState(3);
   const [maxTimeMs, setMaxTimeMs] = useState(3000);
@@ -82,7 +82,7 @@ export function AnalysisPanel({ game, onResult }: { game: Game; onResult: (game:
       <label>Time <select value={maxTimeMs} onChange={event => setMaxTimeMs(Number(event.target.value))}>{[1000, 3000, 5000, 10000].map(time => <option key={time} value={time}>{time / 1000}s</option>)}</select></label>
       <label>Lines <select value={maxLines} onChange={event => setMaxLines(Number(event.target.value))}>{[1, 2, 3, 5, 8, 10].map(count => <option key={count} value={count}>{count} {count === 1 ? 'line' : 'lines'}</option>)}</select></label>
       <label className="analysis-continue"><input type="checkbox" checked={continueAfterTime} onChange={event => setContinueAfterTime(event.target.checked)} /> Keep searching after time</label>
-    </div><AnalysisContent game={game} options={options} onResult={onResult} /></>}</div>
+    </div><AnalysisContent game={game} active={active} options={options} onResult={onResult} /></>}</div>
   </section>;
 }
 

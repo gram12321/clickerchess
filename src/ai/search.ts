@@ -25,6 +25,7 @@ export type SearchResult = {
   elapsedMs: number;
   principalVariation: Action[];
   resign?: boolean;
+  resignationCheckLimited?: boolean;
   reason?: 'random-evasion';
   limitReason?: 'time' | 'nodes';
 };
@@ -94,10 +95,12 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
   }
 
   let resign = false;
+  let resignationCheckLimited = false;
   if (completedDepth >= 2) {
     try { resign = forcedLossAcrossMeaningfulMoves(completedDepth); }
     catch (error) {
       if (!(error instanceof NodeLimitReached)) throw error;
+      resignationCheckLimited = true;
       // An incomplete candidate sweep is not strong enough evidence to resign.
     }
   }
@@ -111,6 +114,7 @@ export function findBestAction(game: Game, options: SearchOptions = {}): SearchR
     elapsedMs: Date.now() - startedAt,
     principalVariation: best.principalVariation,
     ...(resign ? { resign: true } : {}),
+    ...(resignationCheckLimited ? { resignationCheckLimited: true } : {}),
     ...(limitReason ? { limitReason } : {}),
   };
 }

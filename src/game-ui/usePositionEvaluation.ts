@@ -12,7 +12,7 @@ type CompletedEvaluation = Exclude<PositionEvaluation, { status: 'pending' }>;
 const pending: PositionEvaluation = { status: 'pending' };
 
 /** Evaluate current and earlier positions without blocking the render thread. */
-export function usePositionEvaluations(positions: readonly Game[]) {
+export function usePositionEvaluations(positions: readonly Game[], active = true) {
   const [finished, setFinished] = useState<ReadonlyMap<Game, CompletedEvaluation>>(() => new Map());
   const [workerFinished, setWorkerFinished] = useState<ReadonlySet<Game>>(() => new Set());
   const positionsRef = useRef(positions);
@@ -48,13 +48,13 @@ export function usePositionEvaluations(positions: readonly Game[]) {
   }
 
   useEffect(() => {
-    if (!next) return;
-    let active = true;
+    if (!active || !next) return;
+    let effectActive = true;
     let worker: Worker | undefined;
 
     const finish = (evaluation: CompletedEvaluation) => {
-      if (!active) return;
-      active = false;
+      if (!effectActive) return;
+      effectActive = false;
       worker?.terminate();
       setWorkerFinished(previous => new Set(previous).add(next));
       setFinished(previous => {
@@ -80,10 +80,10 @@ export function usePositionEvaluations(positions: readonly Game[]) {
     // A newer position preempts this search. It remains pending for backfill;
     // an obsolete worker cannot publish after cleanup or Strict Mode unmount.
     return () => {
-      active = false;
+      effectActive = false;
       worker?.terminate();
     };
-  }, [next]);
+  }, [next, active]);
 
   return { evaluations: positions.map(position => finished.get(position) ?? pending), acceptAnalysis };
 }

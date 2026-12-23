@@ -6,7 +6,7 @@ status.
 ## Status
 
 - Stage: a browser application supports local two-player and human-versus-AI chess-first RPG
-  game with setup upgrades, a battle log and local ranked NPC matches. See [gameflow.md](gameflow.md) for
+  game with setup upgrades, a battle log, local ranked NPC matches and an offline NPC simulation lab. See [gameflow.md](gameflow.md) for
   implemented behavior and limits and [chess-rpg.md](plansandtask/completed/chess-rpg.md)
   for the integration plan.
 - Target: a browser-based game using React and TypeScript.
@@ -16,6 +16,10 @@ status.
 - Accounts: local name-only player profiles have no security or remote identity.
 - Backend: none currently. Supabase is only a possible future option if a
   concrete need for a database arises.
+- NPC-versus-NPC balance simulation and offline rating estimates are available in the
+  Simulation Lab and through a headless script; see [gameflow.md](gameflow.md#simulation-lab)
+  for interpretation and [testing-and-tools.md](testing-and-tools.md#npc-simulation-and-balance-checks)
+  for commands. Simulation reports are not live ranked results.
 - Graphics: an experimental Three.js battlefield and a 2D board are implemented.
   The intended eventual view is 3D only; asset direction remains open.
 

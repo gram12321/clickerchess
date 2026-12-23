@@ -24,6 +24,7 @@ export type BattlefieldState = {
 };
 export type SceneController = {
   update: (state: BattlefieldState) => void;
+  setActive: (active: boolean) => void;
   camera: ReturnType<typeof createBattlefieldCamera>;
   dispose: () => void;
 };
@@ -155,7 +156,8 @@ export function createScene(host: HTMLDivElement, initial: BattlefieldState): Sc
   };
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
   update(initial);
-  renderer.setAnimationLoop((time) => {
+  let animationRunning = true;
+  const render = (time: number) => {
     if (document.hidden) return;
     motion.frame(time);
     if (graveyardPending && !motion.running()) {
@@ -165,11 +167,22 @@ export function createScene(host: HTMLDivElement, initial: BattlefieldState): Sc
     camera.updateMatrixWorld();
     healthBars.render(current.selected, hovered, motion.impactPending());
     renderer.render(scene, camera);
-  });
-  return { update, camera: cameraControls, dispose: () => {
-    cameraControls.dispose();
+  };
+  renderer.setAnimationLoop(render);
+  return {
+    update,
+    setActive: (active: boolean) => {
+      if (active === animationRunning) return;
+      animationRunning = active;
+      renderer.setAnimationLoop(active ? render : null);
+      if (active) render(performance.now());
+    },
+    camera: cameraControls,
+    dispose: () => {
+      cameraControls.dispose();
     observer.disconnect();
     pointer.dispose();
+    animationRunning = false;
     renderer.setAnimationLoop(null);
     motion.dispose();
     pool.dispose();

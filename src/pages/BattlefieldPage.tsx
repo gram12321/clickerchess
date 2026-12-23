@@ -18,6 +18,6 @@ export function BattlefieldPage({ hidden, battleKey, setup, mode, humanColor, ai
 }) {
   return <div hidden={hidden} className="routed-page">
     <BattleScreen key={battleKey} setup={setup} versusAI={mode !== 'two-player'} humanColor={humanColor} aiOptions={aiOptions}
-      ranked={match && opponent ? { opponent } : undefined} onResult={onResult} saveState={saveState} onRetry={onRetry} />
+      ranked={match && opponent ? { opponent } : undefined} active={!hidden} onResult={onResult} saveState={saveState} onRetry={onRetry} />
   </div>;
 }

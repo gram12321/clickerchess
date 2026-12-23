@@ -30,6 +30,36 @@ from the repository root to check AI search and turn handling, game
 rules, shared targeting and scene-local model reuse. These checks do not
 replace browser or WebGL interaction testing.
 
+## NPC simulation and balance checks
+
+The headless simulator uses the same TypeScript rules and AI as the Simulation
+Lab. With Node.js 26.15.1 (which supports direct TypeScript type stripping),
+run the focused checks from the repository root:
+
+```powershell
+node --test test\simulation-match-checks.mjs test\simulation-experiment-checks.mjs test\simulation-integration-checks.mjs
+```
+
+Generate an editable UTF-8 experiment or sweep configuration, then run it:
+
+```powershell
+node .\scripts\simulate.mjs --example-config --output experiment.json
+node .\scripts\simulate.mjs --config experiment.json --output report.json
+node .\scripts\simulate.mjs --example-sweep --output sweep.json
+node .\scripts\simulate.mjs --sweep sweep.json --output sweep-report.json
+```
+
+`node .\scripts\simulate.mjs --help` documents the input and output contracts.
+The sample settings are intentionally short smoke tests, not balance evidence:
+most games may be unfinished and small node budgets may produce fallback moves.
+Use more games, appropriate search budgets, varied opening seeds and a sensible
+ply cap for exploratory analysis; substantial runs take time and retain full
+histories in memory. Sample games without random openings or chance events can
+repeat exactly. Win-rate denominators should exclude unfinished games, and
+ratings are provisional, seeded and order-dependent. See
+[gameflow.md](gameflow.md#simulation-lab) for pairing and interpretation limits.
+JSON report files are user-generated and are not written to the ranking database.
+
 ## Pawn asset workflow
 
 Open [atelier.html](../atelier.html) at the Vite development server's

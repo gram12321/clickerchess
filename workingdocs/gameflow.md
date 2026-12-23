@@ -48,6 +48,36 @@ in memory: starting a new game or reloading abandons it without a rated result.
 A completed result is recorded once; a failed save can be retried while the
 battle remains open. Browser data deletion removes locally stored progress.
 
+## Simulation Lab
+
+The top-bar **Simulation Lab** runs NPC-versus-NPC comparisons in a background
+worker without changing ranked games or local leaderboard data. Select existing
+NPCs and either the normal starting position or a synthetic bishop-pressure or
+pawn-race position. Baseline and variant setups use the existing per-side
+abilities and stat upgrades. A one-stat sweep compares multiple upgrade levels
+against the same baseline. Starting positions, node and ply limits, seeds,
+opening plies and the number of games are configurable; large experiments can
+be slow and can be cancelled. Capped games are unfinished, not draws. Leaving
+the lab cancels a running experiment and discards its unsaved settings and
+results; export completed reports before navigating away or reloading.
+
+Results include paired outcomes and action changes, color and NPC matchup
+records, per-piece activity, search-limit diagnostics, provisional offline
+ratings, and individual move histories. JSON export includes the configuration,
+match histories, NPC profiles and selected rule constants. The offline ratings
+start from seeded NPC ratings, depend on match order and are not calibrated
+against humans. They do not automatically alter the live rankings. Synthetic
+scenario ratings should not be compared directly to normal-start ratings.
+
+Fixed-node simulations do not reproduce the live NPCs' time-limited searches
+exactly. Search and action choices are deterministic, so repeated seeds without
+random openings or chance events may repeat the same game; optional seeded
+opening actions add variety but are not NPC decisions. Baseline and variant use
+matched seeds, but different legal moves and paths can lead to different random
+events. Upgrades belong to White or Black and do not follow an NPC when colors
+swap. Snapshots do not contain the full engine logic, so exact replay requires
+the same code revision.
+
 ## Battle rules
 
 The computer searches on its turn in a background worker; the player cannot

@@ -3,7 +3,6 @@ import { ActionArt } from './ActionArt';
 import { UnitArt } from './UnitArt';
 import { EVADE_CHANCE, PROMOTIONS, getCheckThreats, type Game, type Setup, type Unit } from '../game/rpg';
 import { getCheckResponse } from '../game/actions';
-import { Battlefield3D } from '../battlefield/Battlefield3D';
 import { AccessibleBoard } from './AccessibleBoard';
 import { BattleLogs } from './BattleLogs';
 import { Glyph } from './Glyph';
@@ -12,8 +11,10 @@ import { AnalysisPanel } from './AnalysisPanel';
 import { useBattle } from './useBattle';
 import { usePositionEvaluations } from './usePositionEvaluation';
 import type { AiOptions, HumanColor } from '../app/battleConfig';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { MatchResult } from '../ranking/domain';
+
+const Battlefield3D = lazy(() => import('../battlefield/Battlefield3D').then(module => ({ default: module.Battlefield3D })));
 
 function statusText(game: Game): string {
   if (game.status === 'won') return `${game.winner === 'white' ? 'White' : 'Black'} wins — ${game.endReason === 'resignation' ? 'opponent resigned' : 'the opposing King was defeated'}`;
@@ -38,18 +39,32 @@ function UnitDetails({ unit }: { unit: Unit }) {
   </>;
 }
 
-export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, onResult, saveState, onRetry }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; ranked?: { opponent: string }; onResult: (result: MatchResult) => void; saveState: { status: 'idle' | 'saving' | 'saved' | 'error'; message: string }; onRetry: () => void }) {
+export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, active = true, onResult, saveState, onRetry }: { setup: Setup; versusAI: boolean; humanColor: HumanColor; aiOptions: AiOptions; ranked?: { opponent: string }; active?: boolean; onResult: (result: MatchResult) => void; saveState: { status: 'idle' | 'saving' | 'saved' | 'error'; message: string }; onRetry: () => void }) {
   const {
     game, positions, selected, mode, setMode, pending, focusedSquare, setFocusedSquare,
     actionNotice, blockedTargets,
     promotionRef, selectedUnit, targets, targetsFor, finishAction, startDrag, drop,
     selectSquare, handleSquareKeyDown, cancelPromotion, humanTurn, aiStatus, retryAi, resign,
-  } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions);
-  const { evaluations, acceptAnalysis } = usePositionEvaluations(positions);
+  } = useBattle(setup, versusAI ? humanColor : undefined, aiOptions, active);
+  const { evaluations, acceptAnalysis } = usePositionEvaluations(positions, active);
   const evaluation = evaluations[positions.length - 1];
   const checks = game.status === 'playing' ? getCheckThreats(game) : [];
   const checkResponse = checks.length ? getCheckResponse(game).mode : 'none';
   const submitted = useRef(false);
+  const promotionDialogRef = useRef<HTMLElement>(null);
+  const promotionReturnFocusRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!pending.length) return;
+    promotionReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = requestAnimationFrame(() => {
+      const firstButton = promotionDialogRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])');
+      firstButton?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      promotionReturnFocusRef.current?.focus();
+    };
+  }, [pending.length]);
   useEffect(() => {
     if (!ranked || game.status === 'playing' || submitted.current) return;
     if (game.status === 'won' && !game.winner) return;
@@ -59,12 +74,14 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, o
   return <main className="app battle-app" aria-label="Battlefield">
     <div className="battle-workspace">
       <div className="battlefield-layout">
-        <Battlefield3D
-          game={game} selected={selected} targets={targets} targetsFor={targetsFor}
-          interactionEnabled={humanTurn && !pending.length && game.status === 'playing'}
-          onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
-          evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
-        />
+        <Suspense fallback={<div className="battlefield-loading" role="status">Loading 3D battlefield…</div>}>
+          <Battlefield3D
+            active={active} game={game} selected={selected} targets={targets} targetsFor={targetsFor}
+            interactionEnabled={active && humanTurn && !pending.length && game.status === 'playing'}
+            onSelectSquare={selectSquare} onDragStart={startDrag} onDrop={drop}
+            evaluationRail={<EvaluationRail game={game} evaluation={evaluation} />}
+          />
+        </Suspense>
         <div className="battle-status">
       {ranked && <p>Ranked match against {ranked.opponent}</p>}
       <p className="subtitle" aria-live="polite">{statusText(game)}</p>
@@ -79,8 +96,34 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, o
         {aiStatus === 'error' && <>The computer could not choose an action. <button type="button" onClick={retryAi}>Try again</button></>}
       </div>}
         </div>
-      {!!pending.length && <section className="promotion-overlay" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
-        <p className="promotion-kicker"><ActionArt name="promotion" /> ASCENSION</p><h2 id="promotion-title">Choose your champion</h2><p>Your pawn has reached the far rank.</p>
+      {!!pending.length && <section
+        ref={promotionDialogRef}
+        className="promotion-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="promotion-title"
+        aria-describedby="promotion-description"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            cancelPromotion();
+            return;
+          }
+          if (event.key !== 'Tab') return;
+          const buttons = Array.from(promotionDialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? []);
+          if (!buttons.length) return;
+          const first = buttons[0];
+          const last = buttons[buttons.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
+      >
+        <h2 id="promotion-title">Choose your champion</h2><p id="promotion-description">Your pawn has reached the far rank.</p>
         <div className="promotion-choices">{PROMOTIONS.map((promotion, index) => {
           const action = pending.find(candidate => candidate.promotion === promotion);
           if (!action) return null;
@@ -95,7 +138,7 @@ export function BattleScreen({ setup, versusAI, humanColor, aiOptions, ranked, o
         <div className="battle-card evaluation-history-card">
           <BattleLogs history={game.history} positions={positions} evaluations={evaluations} />
         </div>
-        <AnalysisPanel game={game} onResult={acceptAnalysis} />
+        <AnalysisPanel game={game} active={active} onResult={acceptAnalysis} />
         <section className="battle-card" aria-labelledby="controls-heading">
           <div className="panel-heading">
             <h2 id="controls-heading"><ActionArt name="attack" /> Battle controls</h2>

@@ -17,7 +17,7 @@ function focusSquare(square: string) {
   document.getElementById(`board-${square}`)?.focus();
 }
 
-export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOptions: Required<Pick<SearchOptions, 'maxDepth' | 'maxTimeMs'>> = { maxDepth: 3, maxTimeMs: 3000 }) {
+export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOptions: Required<Pick<SearchOptions, 'maxDepth' | 'maxTimeMs'>> = { maxDepth: 3, maxTimeMs: 3000 }, active = true) {
   const [{ game, positions }, setBattle] = useState<{ game: Game; positions: readonly Game[] }>(() => {
     const initial = createInitialGame(setup);
     return { game: initial, positions: [initial] };
@@ -31,7 +31,7 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
   const returnToBoard = useRef(false);
   const [aiFailure, setAiFailure] = useState<{ game: Game; status: 'error' | 'unsupported' } | null>(null);
   const [aiAttempt, setAiAttempt] = useState(0);
-  const aiTurn = humanColor !== undefined && game.status === 'playing' && game.turn !== humanColor;
+  const aiTurn = active && humanColor !== undefined && game.status === 'playing' && game.turn !== humanColor;
   const humanTurn = game.status === 'playing' && (humanColor === undefined || game.turn === humanColor);
   const aiStatus = !aiTurn ? 'idle' : aiFailure?.game === game ? aiFailure.status : 'thinking';
 
@@ -51,7 +51,7 @@ export function useBattle(setup: Setup, humanColor?: 'white' | 'black', aiOption
       status => setAiFailure({ game, status }),
       aiOptions,
     );
-  }, [aiTurn, game, aiFailure, aiAttempt, aiOptions]);
+  }, [active, aiTurn, game, aiFailure, aiAttempt, aiOptions]);
 
   function retryAi() {
     setAiFailure(null);
