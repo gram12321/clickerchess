@@ -116,8 +116,8 @@ export function createScene(host: HTMLDivElement, initial: BattlefieldState): Sc
     const model = pool.place(piece);
     model.position.copy(position(square));
     model.userData.square = square;
-    const old = previous.board[square];
-    healthBars.track(model, piece, old?.id === piece.id ? old.hp : piece.hp);
+    const old = Object.values(previous.board).find(unit => unit?.id === piece.id);
+    healthBars.track(model, piece, old?.hp ?? piece.hp);
     return model;
   }
 
@@ -138,8 +138,10 @@ export function createScene(host: HTMLDivElement, initial: BattlefieldState): Sc
       const record = game.history.length === previous.history.length + 1 ? game.history.at(-1) : undefined;
       graveyardPending = !!record?.events.some(event => event.type === 'defeat');
       if (!record) syncGraveyard(game);
-      const hit = record?.events.find(event => event.type === 'damage' || event.type === 'evade');
-      if (hit) healthBars.queueImpact(position(hit.square), hit.type === 'damage' ? hit.amount : undefined);
+      const hits = record?.events.filter(event => event.type === 'damage' || event.type === 'evade') ?? [];
+      hits.forEach((hit, index) => healthBars.queueImpact(
+        position(hit.square), hit.type === 'damage' ? hit.amount : undefined, index + 1,
+      ));
       previous = game;
     }
     pointer.refresh();
@@ -165,7 +167,7 @@ export function createScene(host: HTMLDivElement, initial: BattlefieldState): Sc
       graveyardPending = false;
     }
     camera.updateMatrixWorld();
-    healthBars.render(current.selected, hovered, motion.impactPending());
+    healthBars.render(current.selected, hovered, motion.impactState());
     renderer.render(scene, camera);
   };
   renderer.setAnimationLoop(render);

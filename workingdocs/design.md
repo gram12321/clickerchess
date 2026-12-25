@@ -14,7 +14,7 @@ see [PROJECT_INFO.md](PROJECT_INFO.md).
 | Graphics library | Three.js is installed for the 3D prototype; PixiJS remains a candidate for 2D | Final architecture open |
 | Broader persistence | Local player names, selected player, ranked NPC ratings and histories, and completed Simulation Lab reports use IndexedDB; see [gameflow](gameflow.md) | In-progress battle saves and future migration strategy remain open |
 | Hosting and deployment | Not established | Open |
-| Battlefield visual direction and production assets | Character-based 3D battlefield is prototyped; pawn guards are more detailed than the other procedural roles | Open |
+| Battlefield visual direction and production assets | Character-based 3D battlefield is prototyped; pawn guard styling now extends to distinct court roles and mounted cavalry | First role-specific prototype pass exists; production art direction, asset integration, accessibility and performance remain open |
 | Accessibility and interaction details | 3D pointer interactions coexist with an expandable semantic 2D board; camera rotation and zoom use mouse gestures | Further design and testing open |
 
 Do not promote a candidate to an approved choice without an explicit decision.

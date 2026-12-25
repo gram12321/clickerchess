@@ -83,7 +83,18 @@ function applyLegalActionTransition(game: Game, action: SquareAction, random: ()
         }
       } else {
         board[targetSquare] = { ...defender, hp: remaining };
-        if (action.kind === 'melee' && slides(attacker.type)) {
+        if (action.kind === 'melee') {
+          const retaliationDamage = defender.damage;
+          const attackerRemaining = Math.max(0, attacker.hp - retaliationDamage);
+          events.push({ type: 'damage', square: action.from, amount: Math.min(retaliationDamage, attacker.hp), unit: { ...attacker, hp: attackerRemaining } });
+          if (attackerRemaining === 0) {
+            delete board[action.from];
+            events.push({ type: 'defeat', square: action.from, unit: attacker });
+          } else {
+            board[action.from] = { ...attacker, hp: attackerRemaining };
+          }
+        }
+        if (action.kind === 'melee' && board[action.from] && slides(attacker.type)) {
           const [sx, sy] = coordinate(action.from), [tx, ty] = coordinate(action.to);
           const prior = squareAt(tx - Math.sign(tx - sx), ty - Math.sign(ty - sy))!;
           if (prior !== action.from) {

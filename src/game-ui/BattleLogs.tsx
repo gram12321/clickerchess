@@ -17,6 +17,7 @@ type EvaluationReading = { label: string };
 
 function ActionDetails({ record }: { record: ActionRecord }) {
   const target = record.events.find(event => event.type === 'damage' || event.type === 'evade');
+  const damageEvents = record.events.filter(event => event.type === 'damage');
   const movements = record.events.filter(event => event.type === 'move');
   const actorMove = movements.find(event => event.from === record.from);
   const promotion = record.events.find(event => event.type === 'promotion');
@@ -26,7 +27,10 @@ function ActionDetails({ record }: { record: ActionRecord }) {
     <summary>Details <span className="visually-hidden">for {record.color} {record.actor} from {record.from} to {record.to}</span></summary>
     <div className="history-details-content">
       {target && <p><Glyph name="target" /><span className="visually-hidden">Target: </span><PieceGlyph piece={target.unit} /><span className="visually-hidden">{target.unit.color} {target.unit.type} on </span>{target.square}.</p>}
-      {target?.type === 'damage' && <p><Glyph name="damage" /><span className="visually-hidden">{formatStat(target.amount)} damage. </span>{formatStat(target.amount)} <Glyph name="hp" /><span className="visually-hidden">{formatStat(target.unit.hp)} of {formatStat(target.unit.maxHp)} HP remaining</span>{formatStat(target.unit.hp)}/{formatStat(target.unit.maxHp)}{target.unit.hp === 0 && <> <Glyph name="defeat" /><span className="visually-hidden"> Defeated</span></>}.</p>}
+      {damageEvents.map((damage, index) => <p key={`${damage.square}-${index}`}>
+        {index > 0 && <><span className="history-retaliation">Retaliation: </span><span className="visually-hidden">Retaliation damage. </span></>}
+        <Glyph name="damage" /><span className="visually-hidden">{formatStat(damage.amount)} damage. </span>{formatStat(damage.amount)} <Glyph name="hp" /><span className="visually-hidden">{formatStat(damage.unit.hp)} of {formatStat(damage.unit.maxHp)} HP remaining</span>{formatStat(damage.unit.hp)}/{formatStat(damage.unit.maxHp)}{damage.unit.hp === 0 && <> <Glyph name="defeat" /><span className="visually-hidden"> Defeated</span></>}.
+      </p>)}
       {target?.type === 'evade' && <p><Glyph name="evade" /><span className="visually-hidden">Attack evaded. </span><Glyph name="hp" /><span className="visually-hidden">{formatStat(target.unit.hp)} of {formatStat(target.unit.maxHp)} HP remaining</span>{formatStat(target.unit.hp)}/{formatStat(target.unit.maxHp)}.</p>}
       {isAttack
         ? <p><Glyph name="move" /><span className="visually-hidden">{actorMove ? `Attacker moved to ${actorMove.to}.` : `Attacker remained on ${record.from}.`}</span>{actorMove ? actorMove.to : record.from}</p>

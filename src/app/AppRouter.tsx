@@ -120,6 +120,7 @@ export function AppRouter() {
       {page === 'ranking' && <RankingPage hidden={false} participants={ranking?.participants ?? null} matches={ranking?.matches ?? []}
         currentPlayerId={players?.activePlayerId} error={appError} />}
       {page === 'simulation' && <SimulationPage hidden={false} />}
+      {page === 'atelier' && <main className="atelier-page"><iframe title="Unit Atelier" src={`${import.meta.env.BASE_URL}atelier.html`} /></main>}
     </Suspense>
   </>;
 }

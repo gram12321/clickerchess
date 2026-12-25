@@ -1,122 +1,96 @@
-import { clips } from '../characters/pawnClips';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { createPawn, animatePawn } from '../characters/pawn';
-import { disposeGuardTextures } from '../characters/guardTextures';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createCharacter, animatePawn } from '../characters/characters3d.ts';
+import { clips } from '../characters/pawnClips.ts';
+import type { Color, PieceType } from '../game/pieceTypes.ts';
 
-const canvas = document.querySelector('canvas')!;
-const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+const canvas = document.querySelector<HTMLCanvasElement>('#atelier-canvas')!;
+const stage = document.querySelector<HTMLElement>('.stage')!;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.13;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
 const scene = new THREE.Scene();
-// Broad reflected softboxes give the metal a readable edge between highlights.
+scene.background = new THREE.Color('#18212c');
+scene.add(new THREE.HemisphereLight(0xcbdfff, 0x64584d, 1.4));
+const key = new THREE.DirectionalLight(0xffead1, 3.2);
+key.position.set(-3, 5, 3); key.castShadow = true; scene.add(key);
+const fill = new THREE.DirectionalLight(0xc0dcff, 2.2); fill.position.set(2, 2, -3); scene.add(fill);
 const room = new RoomEnvironment();
-const generator = new THREE.PMREMGenerator(renderer);
-const reflection = generator.fromScene(room, .04);
-scene.environment = reflection.texture;
-scene.environmentIntensity = .16;
-room.dispose();
-generator.dispose();
-const camera = new THREE.PerspectiveCamera(32,1,.01,50);
-const orbit = new OrbitControls(camera,canvas);
-orbit.target.set(0,.71,0);
-orbit.enablePan = false;
-orbit.minDistance = 1;
-orbit.maxDistance = 8;
-const render = () => renderer.render(scene,camera);
-scene.add(new THREE.HemisphereLight(0xcbdfff,0x948778,.72));
-function light(x:number,y:number,z:number,color:number, intensity:number) {
-  const lamp = new THREE.DirectionalLight(color,intensity);
-  lamp.position.set(x,y,z);
-  if (z > 0) {
-    lamp.castShadow = true;
-    Object.assign(lamp.shadow.camera,{left:-1.6,right:1.6,top:2,bottom:-1,near:.1,far:12});
-    lamp.shadow.mapSize.set(1024,1024);
-    lamp.shadow.normalBias = .002;
-    lamp.shadow.bias = -.00015;
-  }
-  scene.add(lamp);
-}
-light(-4,5,2.7,0xffead1,3.1);
-light(2,2,-3,0xc0dcff,3.6);
-const pawns: THREE.Group[] = [];
-const pair = new THREE.Group();
-scene.add(pair);
-for (const color of ['white','black'] as const) {
-  const pawn = createPawn({color,type:'pawn'});
-  pawns.push(pawn);
-  const side = color === 'white' ? -1 : 1;
-  const stand = new THREE.Group();
-  stand.position.x = side*.55;
-  stand.rotation.y = Math.PI-side*.36;
-  stand.add(pawn);
-  pair.add(stand);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(.456,.48,.055,64),
-    new THREE.MeshStandardMaterial({color:0x313949}));
-  base.receiveShadow = true;
-  base.position.y = -.027;
-  stand.add(base);
-  document.getElementById(color)!.onclick = async () => {
-    const data = await new GLTFExporter().parseAsync(pawn,{binary:true,animations: clips(pawn)});
-    if (!(data instanceof ArrayBuffer)) return;
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));
-    link.download = pawn.name + '.glb';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href),10000);
-  };
-}
-document.getElementById('reverse')!.onclick = () => {
-  for (const stand of pair.children) stand.rotation.y += Math.PI;
-  render();
-};
-orbit.addEventListener('change',render);
-const observer = new ResizeObserver(() => {
-  camera.aspect = canvas.clientWidth/canvas.clientHeight;
-  camera.updateProjectionMatrix();
-  camera.position.set(0,.96,Math.max(3.12,4/camera.aspect));
-  orbit.update();
-  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
-  render();
-});
-observer.observe(canvas);
-if (import.meta.hot) import.meta.hot.dispose(() => {
-  renderer.setAnimationLoop(null);
-  observer.disconnect();
-  orbit.dispose();
-  disposeGuardTextures(scene);
-  reflection.dispose();
-  scene.traverse(node => {
-    if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
-    if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
-    if (node instanceof THREE.Mesh) {
-      node.geometry.dispose();
-      node.material.dispose();
-    }
-  });
-  renderer.dispose();
-});
+const pmrem = new THREE.PMREMGenerator(renderer);
+const environment = pmrem.fromScene(room, .04);
+scene.environment = environment.texture;
+scene.environmentIntensity = .2;
+room.dispose(); pmrem.dispose();
+const camera = new THREE.PerspectiveCamera(34, 1, .05, 40);
+const orbit = new OrbitControls(camera, canvas);
+orbit.enablePan = false; orbit.enableDamping = true; orbit.minDistance = 1.5; orbit.maxDistance = 8;
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(.7,.74,.1,64), new THREE.MeshStandardMaterial({color:0x313949,roughness:.7}));
+pedestal.position.y = -.055; pedestal.receiveShadow = true; scene.add(pedestal);
+const grid = new THREE.GridHelper(8,8,0x526576,0x354352); grid.position.y=.001; scene.add(grid);
 
-
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let role: PieceType = 'pawn';
+let faction: Color = 'white';
+let source: 'game'|'blender' = 'game';
+let model: THREE.Group | null = null;
+let mixer: THREE.AnimationMixer | null = null;
+let actions: Record<string, THREE.AnimationAction> = {};
 let marching = false;
-const motion = document.getElementById('motion')!;
-motion.onclick = () => {
-  marching = !marching;
-  motion.textContent = marching ? 'Idle' : 'March';
-  if (!marching) {
-    for (const pawn of pawns) animatePawn(pawn,0,null);
-    render();
-  }
+let revision = 0;
+let disposed = false;
+const status = document.querySelector<HTMLElement>('#status')!;
+const title = document.querySelector<HTMLElement>('#unit-title')!;
+const subtitle = document.querySelector<HTMLElement>('#unit-description')!;
+const sourceSelect = document.querySelector<HTMLSelectElement>('#model-source')!;
+const exportButton = document.querySelector<HTMLButtonElement>('#export')!;
+const paths: Record<string,string> = {
+ 'white-knight':new URL('../../models/blender-poc/knight-rider/Sun-Knight.glb', import.meta.url).href,'black-knight':new URL('../../models/blender-poc/knight-rider/Dusk-Knight.glb', import.meta.url).href,
+ 'white-rook':new URL('../../models/blender-poc/court-guards/Sun-Rook.glb', import.meta.url).href,'black-rook':new URL('../../models/blender-poc/court-guards/Dusk-Rook.glb', import.meta.url).href,
+ 'white-bishop':new URL('../../models/blender-poc/court-guards/Sun-Bishop.glb', import.meta.url).href,'black-bishop':new URL('../../models/blender-poc/court-guards/Dusk-Bishop.glb', import.meta.url).href,
+ 'white-queen':new URL('../../models/blender-poc/court-guards/Sun-Queen.glb', import.meta.url).href,'black-queen':new URL('../../models/blender-poc/court-guards/Dusk-Queen.glb', import.meta.url).href,
+ 'white-king':new URL('../../models/blender-poc/court-guards/Sun-King.glb', import.meta.url).href,'black-king':new URL('../../models/blender-poc/court-guards/Dusk-King.glb', import.meta.url).href
 };
-renderer.setAnimationLoop(time => {
-  const t = (time%1500)/1500;
-  if (document.hidden || (reduced.matches && !marching)) return;
-  for (const pawn of pawns) animatePawn(pawn,time/1000,marching ? THREE.MathUtils.smoothstep(t,0,1) : null);
+function render(){ renderer.render(scene,camera); }
+function dispose(object: THREE.Object3D){ object.traverse(n=>{if(n instanceof THREE.Mesh){n.geometry.dispose();for(const m of (Array.isArray(n.material)?n.material:[n.material]))m.dispose();if(n instanceof THREE.SkinnedMesh)n.skeleton.dispose();}}); }
+async function load(){
+ const id=++revision; status.textContent=`Loading ${faction} ${role}…`; status.dataset.kind='loading'; exportButton.disabled=true;
+ if(model){scene.remove(model);dispose(model);model=null;} mixer?.stopAllAction(); mixer=null; actions={};
+ try {
+  let next: THREE.Group; let animations: THREE.AnimationClip[]=[];
+  if(source==='blender' && role!=='pawn') { const gltf=await new GLTFLoader().loadAsync(paths[`${faction}-${role}`]); next=gltf.scene; animations=gltf.animations; }
+  else next=createCharacter({color:faction,type:role});
+  if(id!==revision||disposed){dispose(next);return;}
+  next.updateMatrixWorld(true); const bounds=new THREE.Box3().setFromObject(next,true); if(bounds.isEmpty())throw new Error('Model has no visible geometry.');
+  next.position.y=-bounds.min.y; next.rotation.y=Math.PI;
+  next.traverse(n=>{if(n instanceof THREE.Mesh){n.castShadow=true;n.receiveShadow=true;}});
+  scene.add(next);model=next;
+  const height=bounds.getSize(new THREE.Vector3()).y; camera.position.set(0,Math.max(1,height*.8),Math.max(2.4,height*2));orbit.target.set(0,height*.48,0);orbit.update();
+  if(animations.length){mixer=new THREE.AnimationMixer(next);for(const clip of animations)actions[clip.name]=mixer.clipAction(clip);(actions.Idle??Object.values(actions)[0])?.play();}
+  marching=false;document.querySelector<HTMLButtonElement>('#motion')!.textContent='March';document.querySelector<HTMLButtonElement>('#motion')!.hidden=role!=='pawn'&&animations.length===0;
+  title.textContent=`${faction==='white'?'Sun':'Dusk'} ${role[0].toUpperCase()+role.slice(1)}`;
+  subtitle.textContent=`${role==='pawn'?'Detailed articulated pawn':source==='blender'?'Blender role prototype':'Procedural game model'} · ${source==='blender'&&role!=='pawn'?'preview only; not used in live gameplay':'used in live gameplay'} · ${height.toFixed(2)} units`;
+  status.dataset.kind='ready';status.textContent=animations.length?`${animations.map(x=>x.name).join(' and ')} ready`:'Model ready';exportButton.disabled=false;
+  document.querySelectorAll<HTMLButtonElement>('[data-piece]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.piece===role)));
+  document.querySelectorAll<HTMLButtonElement>('[data-faction]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.faction===faction)));
   render();
+ } catch(e){if(id!==revision)return;status.dataset.kind='error';status.textContent=e instanceof Error?e.message:'Could not load model';console.error(e);}
+}
+document.querySelectorAll<HTMLButtonElement>('[data-piece]').forEach(b=>b.onclick=()=>{role=b.dataset.piece as PieceType;sourceSelect.disabled=role==='pawn';load();});
+document.querySelectorAll<HTMLButtonElement>('[data-faction]').forEach(b=>b.onclick=()=>{faction=b.dataset.faction as Color;load();});
+sourceSelect.disabled = true;
+sourceSelect.addEventListener('change', () => {
+  source = sourceSelect.value as typeof source;
+  void load();
 });
+document.querySelector<HTMLButtonElement>('#reverse')!.onclick=()=>{if(model){model.rotation.y+=Math.PI;render();}};
+document.querySelector<HTMLButtonElement>('#motion')!.onclick=()=>{marching=!marching;if(mixer){mixer.stopAllAction();(actions[marching?'March':'Idle']??Object.values(actions)[0])?.reset().play();}document.querySelector<HTMLButtonElement>('#motion')!.textContent=marching?'Idle':'March';};
+exportButton.onclick=async()=>{if(!model)return;const anim=role==='pawn'&&source==='game'?clips(model):Object.values(actions).map(a=>a.getClip());const data=await new GLTFExporter().parseAsync(model,{binary:true,animations:anim});if(!(data instanceof ArrayBuffer))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'model/gltf-binary'}));a.download=`${faction}-${role}-${source}.glb`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);};
+const resize=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();});resize.observe(stage);orbit.addEventListener('change',render);
+renderer.setAnimationLoop(time=>{if(document.hidden)return;if(mixer)mixer.update(.016);else if(model&&role==='pawn')animatePawn(model,time/1000,marching?(time%1500)/1500:null);render();});
+void load();
+if(import.meta.hot)import.meta.hot.dispose(()=>{disposed=true;revision++;resize.disconnect();orbit.dispose();renderer.setAnimationLoop(null);if(model)dispose(model);pedestal.geometry.dispose();(pedestal.material as THREE.Material).dispose();environment.dispose();renderer.dispose();});

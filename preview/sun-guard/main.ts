@@ -10,7 +10,7 @@ type AnimationName = 'Idle' | 'March';
 type GuardRig = {
   model: THREE.Object3D;
   mixer: THREE.AnimationMixer;
-  actions: Record<AnimationName, THREE.AnimationAction>;
+  actions: Record<AnimationName, THREE.AnimationAction> | null;
 };
 type AssetVariant = {
   displayName: string;
@@ -36,6 +36,24 @@ const assetVariants = new Map<string, AssetVariant>([
     edition: 'Board-scale lookdev',
     path: '/models/blender-poc/Dusk-Guard-lookdev.glb',
   }],
+  ['sun-knight', {
+    displayName: 'Sun Knight',
+    edition: 'Mounted guard prototype',
+    path: '/models/blender-poc/knight-rider/Sun-Knight.glb',
+  }],
+  ['dusk-knight', {
+    displayName: 'Dusk Knight',
+    edition: 'Mounted guard prototype',
+    path: '/models/blender-poc/knight-rider/Dusk-Knight.glb',
+  }],
+  ['sun-rook', { displayName: 'Sun Rook', edition: 'Tower-guard prototype', path: '/models/blender-poc/court-guards/Sun-Rook.glb' }],
+  ['dusk-rook', { displayName: 'Dusk Rook', edition: 'Tower-guard prototype', path: '/models/blender-poc/court-guards/Dusk-Rook.glb' }],
+  ['sun-bishop', { displayName: 'Sun Bishop', edition: 'Court cleric prototype', path: '/models/blender-poc/court-guards/Sun-Bishop.glb' }],
+  ['dusk-bishop', { displayName: 'Dusk Bishop', edition: 'Court cleric prototype', path: '/models/blender-poc/court-guards/Dusk-Bishop.glb' }],
+  ['sun-queen', { displayName: 'Sun Queen', edition: 'Royal commander prototype', path: '/models/blender-poc/court-guards/Sun-Queen.glb' }],
+  ['dusk-queen', { displayName: 'Dusk Queen', edition: 'Royal commander prototype', path: '/models/blender-poc/court-guards/Dusk-Queen.glb' }],
+  ['sun-king', { displayName: 'Sun King', edition: 'Royal commander prototype', path: '/models/blender-poc/court-guards/Sun-King.glb' }],
+  ['dusk-king', { displayName: 'Dusk King', edition: 'Royal commander prototype', path: '/models/blender-poc/court-guards/Dusk-King.glb' }],
 ]);
 const defaultAsset = assetVariants.get('sun-guard-improved')!;
 const requestedAsset = new URLSearchParams(window.location.search).get('asset');
@@ -102,7 +120,8 @@ let formationResizeObserver: ResizeObserver | null = null;
 let modelRoot: THREE.Group | null = null;
 let specimenEnvironment: THREE.WebGLRenderTarget | null = null;
 let formationEnvironment: THREE.WebGLRenderTarget | null = null;
-let activeAnimation: AnimationName = 'Idle';
+let activeAnimation: AnimationName | null = null;
+let animationChoicesEnabled = false;
 let lastFrameTime: number | null = null;
 let userSelectedMotion = false;
 let disposed = false;
@@ -222,7 +241,7 @@ function setStatus(message: string, state: 'loading' | 'ready' | 'error') {
   loadStatus.dataset.state = state;
   assetStatus.dataset.state = state;
   assetStatusLabel.textContent = state === 'ready'
-    ? `Ready · ${activeAnimation}`
+    ? `Ready · ${activeAnimation ?? 'Static'}`
     : state === 'error'
       ? 'Preview unavailable'
       : 'Loading asset';
@@ -232,7 +251,7 @@ function updateAnimationButtons() {
   for (const button of animationButtons) {
     const selected = button.dataset.animation === activeAnimation;
     button.setAttribute('aria-pressed', String(selected));
-    button.disabled = false;
+    button.disabled = !animationChoicesEnabled;
   }
 }
 
@@ -282,7 +301,7 @@ function renderFrame(time: number) {
     : Math.min(Math.max((time - lastFrameTime) / 1000, 0), 0.05);
   lastFrameTime = time;
 
-  if (!reducedMotion.matches || userSelectedMotion) {
+  if (activeAnimation && (!reducedMotion.matches || userSelectedMotion)) {
     for (const rig of rigs) rig.mixer.update(delta);
   }
 
@@ -299,8 +318,10 @@ function renderFrame(time: number) {
 }
 
 function chooseAnimation(name: AnimationName) {
+  if (!animationChoicesEnabled) return;
   if (name !== activeAnimation) {
     for (const rig of rigs) {
+      if (!rig.actions || !activeAnimation) continue;
       const outgoing = rig.actions[activeAnimation];
       const incoming = rig.actions[name];
       incoming.reset().play();
@@ -390,15 +411,18 @@ async function startPreview() {
 
     const idleClip = gltf.animations.find((clip) => clip.name === 'Idle');
     const marchClip = gltf.animations.find((clip) => clip.name === 'March');
-    if (!idleClip || !marchClip) throw new Error('The GLB must contain both Idle and March clips.');
-    const animationClips: Record<AnimationName, THREE.AnimationClip> = {
-      Idle: idleClip,
-      March: marchClip,
-    };
+    const animationClips: Record<AnimationName, THREE.AnimationClip> | null = idleClip && marchClip
+      ? { Idle: idleClip, March: marchClip }
+      : null;
+    animationChoicesEnabled = animationClips !== null;
+    activeAnimation = animationClips ? 'Idle' : null;
+    updateAnimationButtons();
 
     const boundsMixer = new THREE.AnimationMixer(modelRoot);
-    boundsMixer.clipAction(idleClip).play();
-    boundsMixer.update(0);
+    if (idleClip) {
+      boundsMixer.clipAction(idleClip).play();
+      boundsMixer.update(0);
+    }
     modelRoot.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(modelRoot, true);
     if (bounds.isEmpty()) throw new Error('The GLB contains no visible model bounds.');
@@ -416,12 +440,16 @@ async function startPreview() {
       scene.add(placement);
 
       const mixer = new THREE.AnimationMixer(model);
-      const actions: Record<AnimationName, THREE.AnimationAction> = {
-        Idle: mixer.clipAction(animationClips.Idle),
-        March: mixer.clipAction(animationClips.March),
-      };
-      actions.Idle.play();
-      mixer.update(phase);
+      const actions: Record<AnimationName, THREE.AnimationAction> | null = animationClips
+        ? {
+          Idle: mixer.clipAction(animationClips.Idle),
+          March: mixer.clipAction(animationClips.March),
+        }
+        : null;
+      if (actions) {
+        actions.Idle.play();
+        mixer.update(phase);
+      }
       rigs.push({ model, mixer, actions });
       model.traverse((node) => {
         if (node instanceof THREE.SkinnedMesh) skeletons.add(node.skeleton);
@@ -433,7 +461,8 @@ async function startPreview() {
       for (let file = 0; file < gridSize; file++) {
         const index = rank * gridSize + file;
         const center = (gridSize - 1) / 2;
-        addGuard(formationScene, file - center, rank - center, (index * 0.11) % animationClips.Idle.duration);
+        const phase = animationClips ? (index * 0.11) % animationClips.Idle.duration : 0;
+        addGuard(formationScene, file - center, rank - center, phase);
       }
     }
 
@@ -447,14 +476,15 @@ async function startPreview() {
     }
 
     updateAnimationButtons();
-    setStatus(
-      `${unknownAssetNotice}Idle animation started on the specimen and all ${formationCount} board copies.`,
-      'ready',
-    );
+    if (animationClips) {
+      setStatus(`${unknownAssetNotice}Idle animation started on the specimen and all ${formationCount} board copies.`, 'ready');
+    } else {
+      setStatus(`${unknownAssetNotice}Static model loaded on the specimen and all ${formationCount} board copies.`, 'ready');
+    }
     renderFrame(performance.now());
     if (!document.hidden) specimenRenderer.setAnimationLoop(renderFrame);
   } catch (error) {
-    console.error('Unable to initialize the Sun Guard preview:', error);
+    console.error(`Unable to initialize the ${selectedAsset.displayName} preview:`, error);
     setStatus(
       error instanceof Error
         ? `${error.message} Check that WebGL 2 is enabled and ${selectedAsset.path} exists.`

@@ -410,3 +410,6 @@ svg.piece { width: 90%; height: 115%; overflow: visible; pointer-events: none; }
   place-content: center;
   text-align: center;
 }
+
+.atelier-page { width: 100%; }
+.atelier-page iframe { display: block; width: 100%; height: calc(100vh - 5rem); min-height: 36rem; border: 0; }

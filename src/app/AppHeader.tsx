@@ -7,7 +7,7 @@ export function AppHeader({ page, playerName, onNavigate, onNewGame, onLogout }:
   onNewGame: () => void;
   onLogout: () => void;
 }) {
-  const heading = page === 'players' ? 'Choose a player' : page === 'newgame' ? 'New game setup' : page === 'ranking' ? 'Rankings' : page === 'simulation' ? 'Simulation Lab' : 'Chess battlefield';
+  const heading = page === 'players' ? 'Choose a player' : page === 'newgame' ? 'New game setup' : page === 'ranking' ? 'Rankings' : page === 'simulation' ? 'Simulation Lab' : page === 'atelier' ? 'Unit Atelier' : 'Chess battlefield';
   return <header className="app-topbar">
     <a className="topbar-brand" href="#battlefield" onClick={event => { event.preventDefault(); onNavigate('battlefield'); }}>ClickerChess</a>
     {page !== 'simulation' && <h1 className="visually-hidden">{heading}</h1>}
@@ -16,6 +16,7 @@ export function AppHeader({ page, playerName, onNavigate, onNewGame, onLogout }:
       <button type="button" className="topbar-link" aria-current={page === 'battlefield' ? 'page' : undefined} onClick={() => onNavigate('battlefield')}>Battlefield</button>
       <button type="button" className="topbar-link" aria-current={page === 'ranking' ? 'page' : undefined} onClick={() => onNavigate('ranking')}>Ranking</button>
       <button type="button" className="topbar-link" aria-current={page === 'simulation' ? 'page' : undefined} onClick={() => onNavigate('simulation')}>Simulation Lab</button>
+      <button type="button" className="topbar-link" aria-current={page === 'atelier' ? 'page' : undefined} onClick={() => onNavigate('atelier')}>Unit Atelier</button>
     </nav>
     <div className="player-session">
       {playerName ? <><span>Player: {playerName}</span><button type="button" className="topbar-link" onClick={onLogout}>Logout</button></>

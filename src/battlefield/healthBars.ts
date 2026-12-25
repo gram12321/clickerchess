@@ -31,15 +31,15 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
   const meters: Meter[] = [];
   const placed: Meter[] = [];
   const point = new Vector3();
-  let feedback: { element: HTMLDivElement; origin: Vector3 } | null = null;
+  const feedback: { element: HTMLDivElement; origin: Vector3; stage: number; shown: boolean }[] = [];
 
-  function queueImpact(origin: Vector3, damage: number | undefined) {
+  function queueImpact(origin: Vector3, damage: number | undefined, stage = 1) {
     const element = document.createElement('div');
     element.className = damage === undefined ? 'battle-impact evade' : 'battle-impact';
     element.textContent = damage === undefined ? 'Evade' : `−${formatStat(damage)}`;
     element.hidden = true;
     layer.appendChild(element);
-    feedback = { element, origin };
+    feedback.push({ element, origin, stage, shown: false });
   }
 
   function track(model: Object3D, unit: Unit, previousHp = unit.hp) {
@@ -55,23 +55,23 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
     });
   }
 
-  function render(selected: string | null, hovered: string | null = null, impactPending = false) {
+  function render(selected: string | null, hovered: string | null = null, impactState = { stage: 2, primaryTargetId: undefined as string | undefined }) {
     const width = host.clientWidth, height = host.clientHeight;
-    if (feedback && !impactPending) {
-      const { element, origin } = feedback;
-      point.copy(origin);
+    for (const item of feedback) {
+      if (item.shown || impactState.stage < item.stage) continue;
+      point.copy(item.origin);
       point.y += 1.25;
       point.project(camera);
-      element.style.left = `${(point.x + 1) * width / 2}px`;
-      element.style.top = `${(1 - point.y) * height / 2}px`;
-      if (element.hidden) {
-        element.addEventListener('animationend', () => { element.remove(); feedback = null; }, { once: true });
-        element.hidden = false;
-      }
+      item.element.style.left = `${(point.x + 1) * width / 2}px`;
+      item.element.style.top = `${(1 - point.y) * height / 2}px`;
+      item.shown = true;
+      item.element.addEventListener('animationend', () => { item.element.remove(); }, { once: true });
+      item.element.hidden = false;
     }
     for (const meter of meters) {
       const { unit, model, element } = meter;
-      const hp = impactPending ? meter.previousHp : unit.hp;
+      const hp = impactState.stage === 0 || (impactState.stage === 1 && unit.id !== impactState.primaryTargetId)
+        ? meter.previousHp : unit.hp;
       if (hp !== meter.hp) {
         meter.hp = hp;
         const ratio = hp / unit.maxHp;
@@ -152,7 +152,7 @@ export function createHealthBars(host: HTMLElement, camera: PerspectiveCamera) {
   }
 
   function clear() {
-    feedback = null;
+    feedback.length = 0;
     layer.replaceChildren();
     meters.length = placed.length = 0;
   }

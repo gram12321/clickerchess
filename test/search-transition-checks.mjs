@@ -20,6 +20,14 @@ const makeGame = (board, changes = {}) => ({
   ...changes,
 });
 
+test('a sliding attacker defeated by retaliation is not moved or recreated', () => {
+  const game = makeGame({ e1: unit('e1'), e8: unit('e8'), a1: unit('a1', { hp: 50 }), a4: unit('a7') });
+  const next = applyActionAssumingLegalForSearch(game, { kind: 'melee', from: 'a1', to: 'a4' }, () => 1);
+  assert.equal(next.board.a1, undefined);
+  assert.equal(next.board.a3, undefined);
+  assert.equal(next.board.a4.hp, 100);
+});
+
 function createFixtures() {
   const repetitionBase = makeGame({
     e1: unit('e1'),

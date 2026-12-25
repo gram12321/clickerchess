@@ -9,8 +9,9 @@ is maintained in [gameflow.md](../gameflow.md), and current open choices in
 | Work | Responsible | Status |
 |---|---|---|
 | Courtyard, perspective board, lighting, picking and target markers | scene | Implemented in [battlefieldScene.ts](../../src/battlefield/battlefieldScene.ts) and [battlefieldPointer.ts](../../src/battlefield/battlefieldPointer.ts) |
-| Procedural character roles and two factions | characters | Implemented; non-pawn roles remain stylized prototypes |
+| Procedural character roles and two factions | characters | Detailed role-specific Three.js models are integrated for knight, rook, bishop, queen and king; first art pass, not production-approved |
 | Detailed articulated pawn guard, textures, rig and march cycle | pawn-art agents | Integrated; generated in code, not production/scanned assets |
+| Blender court-role models | asset prototypes | Guard-derived, textured Sun/Dusk knight, rook, bishop, queen and king exports; previewed in Three.js, not yet integrated into gameplay |
 | Pawn animation, facing, and reuse across moves | animation/integration | Implemented; detailed choreography remains open |
 | 3D drag-and-drop and obscured-square targeting | interaction | Implemented; needs recurring regression checks |
 | Camera orbit/tilt/zoom and accessible buttons | camera | Implemented; see [camera.md](camera.md) |
@@ -20,11 +21,15 @@ is maintained in [gameflow.md](../gameflow.md), and current open choices in
 ## Current asset and animation scope
 
 The pawn guards use a more detailed procedural humanoid model with armor,
-textured surfaces, a skinned mantle, and an articulated march cycle. Other
-piece roles use stylized procedural miniatures. The environment is assembled
-from simple Three.js geometry. Movement animates pieces; captures use a simple
-fall/fade effect. This is not yet a full battle game with combat choreography,
-cinematics, or production-ready character/environment assets.
+textured surfaces, a skinned mantle, and an articulated march cycle. All
+non-pawn roles now have distinct higher-detail procedural Three.js silhouettes;
+Blender guard-derived exports add matching role gear while preserving the guard
+textures and Idle/March rig. The knight also has a separately modelled barded
+horse. These Blender exports remain prototypes in the asset preview, not live
+battlefield replacements. The environment is assembled from simple Three.js
+geometry. Movement animates pieces; captures use a simple fall/fade effect.
+This is not yet a full battle game with combat choreography, cinematics, or
+production-ready character/environment assets.
 
 ## Follow-ups
 

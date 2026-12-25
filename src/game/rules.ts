@@ -2,12 +2,12 @@ import type { PieceType } from './pieceTypes.ts';
 
 /** Values that define the current RPG rules. Keep UI presentation out of this module. */
 export const PIECE_STATS = {
-  pawn: { unitClass: 'Pawn', maxHp: 100, damage: 100 },
-  knight: { unitClass: 'Officer', maxHp: 300, damage: 200 },
-  bishop: { unitClass: 'Officer', maxHp: 500, damage: 200 },
-  rook: { unitClass: 'Officer', maxHp: 600, damage: 200 },
-  queen: { unitClass: 'Royalty', maxHp: 500, damage: 300 },
-  king: { unitClass: 'Royalty', maxHp: 800, damage: 300 },
+  pawn: { unitClass: 'Pawn', maxHp: 200, damage: 50 },
+  knight: { unitClass: 'Officer', maxHp: 300, damage: 100 },
+  bishop: { unitClass: 'Officer', maxHp: 500, damage: 100 },
+  rook: { unitClass: 'Officer', maxHp: 600, damage: 100 },
+  queen: { unitClass: 'Royalty', maxHp: 500, damage: 150 },
+  king: { unitClass: 'Royalty', maxHp: 800, damage: 150 },
 } as const satisfies Record<PieceType, { unitClass: 'Pawn' | 'Officer' | 'Royalty'; maxHp: number; damage: number }>;
 
 export const PROMOTIONS = ['queen', 'rook', 'bishop', 'knight'] as const satisfies readonly PieceType[];

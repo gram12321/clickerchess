@@ -133,6 +133,7 @@ function sparks(effects: THREE.Group, target: THREE.Vector3, evade: boolean): Tr
       color: evade ? 0x9fffff : i % 2 ? 0xffb03f : 0xfff9c5, transparent: true, depthWrite: false,
     }));
     spark.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis);
+    spark.visible = false;
     effects.add(spark);
     return { spark, axis };
   });
@@ -161,12 +162,19 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
   let started = 0;
   let duration = 0;
   let pending = false;
+  let impactTime = impact;
+  let impactStage = 2;
+  let primaryTargetId: string | undefined;
+  let retaliationImpactTime: number | undefined;
 
   function finish() {
     for (const track of tracks) track(1, 0);
     tracks.length = 0;
     active.clear();
     pending = false;
+    impactStage = 2;
+    primaryTargetId = undefined;
+    retaliationImpactTime = undefined;
     disposeObject(effects);
     effects.clear();
   }
@@ -204,18 +212,51 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
       const target = position(hit.square);
       const evade = hit.type === 'evade';
       const ranged = last.kind === 'ranged';
-      // The damage event carries post-hit HP; defeat carries the old unit.
-      const defender = defeat ? transient(hit.unit, hit.square) : models.get(hit.unit.id)!;
-      const attacker = models.get(actor.id)!;
+      const retaliation = last.events.find(event => event.type === 'damage' && event.unit.id === actor.id);
+      const defenderDefeated = defeat?.unit.id === hit.unit.id;
+      const attackerDefeated = defeat?.unit.id === actor.id;
+      primaryTargetId = hit.unit.id;
+      impactStage = 0;
+      const defender = defenderDefeated ? transient(hit.unit, hit.square) : models.get(hit.unit.id)!;
+      const attacker = attackerDefeated ? transient(retaliation!.unit, last.from) : models.get(actor.id)!;
       const destination = moved.find(event => event.unit.id === actor.id)?.to ?? last.from;
       active.add(attacker);
       active.add(defender);
-      tracks.push(attack(attacker, from, position(destination), target, ranged, actor.type === 'knight', !!defeat));
-      tracks.push(react(defender, target, target.clone().sub(from).normalize(), evade, !!defeat));
-      if (ranged) tracks.push(bolt(effects, from, target, evade));
-      tracks.push(sparks(effects, target, evade));
+      if (retaliation) {
+        const firstAttack = attack(attacker, from, from, target, false, actor.type === 'knight', false);
+        const firstReaction = react(defender, target, target.clone().sub(from).normalize(), false, false);
+        const firstSparks = sparks(effects, target, false);
+        const counterAttack = attack(defender, target, target, from, false, hit.unit.type === 'knight', !!attackerDefeated);
+        const counterReaction = react(attacker, from, from.clone().sub(target).normalize(), false, !!attackerDefeated);
+        const counterSparks = sparks(effects, from, false);
+        const retreat = !attackerDefeated && destination !== last.from
+          ? march(attacker, from, position(destination), actor, false) : undefined;
+        const firstEnd = .38;
+        const counterEnd = .82;
+        tracks.push((t, seconds) => {
+          const firstProgress = Math.min(1, t / firstEnd);
+          const counterProgress = Math.max(0, Math.min(1, (t - firstEnd) / (counterEnd - firstEnd)));
+          firstAttack(firstProgress, seconds);
+          firstReaction(firstProgress, seconds);
+          firstSparks(firstProgress, seconds);
+          if (t >= firstEnd) {
+            counterAttack(counterProgress, seconds);
+            counterReaction(counterProgress, seconds);
+            counterSparks(counterProgress, seconds);
+          }
+          if (t >= counterEnd) retreat?.((t - counterEnd) / (1 - counterEnd), seconds);
+        });
+        duration = Math.min(3600, 2900 + 100 * from.distanceTo(target));
+        retaliationImpactTime = firstEnd + (counterEnd - firstEnd) * impact;
+      } else {
+        tracks.push(attack(attacker, from, position(destination), target, ranged, actor.type === 'knight', !!defenderDefeated));
+        tracks.push(react(defender, target, target.clone().sub(from).normalize(), evade, !!defenderDefeated));
+        if (ranged) tracks.push(bolt(effects, from, target, evade));
+        tracks.push(sparks(effects, target, evade));
+        duration = ranged ? 950 : Math.min(1600, 1120 + 65 * from.distanceTo(target));
+      }
+      impactTime = retaliation ? .38 * impact : impact;
       pending = true;
-      duration = ranged ? 950 : Math.min(1600, 1120 + 65 * from.distanceTo(target));
     } else {
       for (const event of moved) {
         const model = models.get(event.unit.id)!;
@@ -232,7 +273,9 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
     if (reduced.matches) return;
     if (tracks.length) {
       const t = Math.max(0, (time - started) / duration);
-      if (t >= impact) pending = false;
+      if (retaliationImpactTime !== undefined && t >= retaliationImpactTime) impactStage = 2;
+      else if (t >= impactTime) impactStage = 1;
+      if (t >= impactTime) pending = false;
       if (t >= 1) finish();
       else for (const track of tracks) track(t, time / 1000);
     }
@@ -247,7 +290,8 @@ export function createCombatMotion(scene: THREE.Scene, pieces: THREE.Group, posi
     for (const model of pieces.children) if (model instanceof THREE.Group) animatePawn(model, 0, 1);
   };
   reduced.addEventListener('change', reset);
-  return { play, frame, finish, running: () => tracks.length > 0, impactPending: () => pending, dispose() {
+  return { play, frame, finish, running: () => tracks.length > 0, impactPending: () => pending,
+    impactState: () => ({ stage: impactStage, primaryTargetId }), dispose() {
     reduced.removeEventListener('change', reset);
     finish();
     scene.remove(effects);

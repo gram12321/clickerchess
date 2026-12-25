@@ -24,3 +24,4 @@
 .history-details summary { color: #d6bd7f; cursor: pointer; }
 .history-details summary:focus-visible { outline: 2px solid #f5dfa4; outline-offset: 2px; }
 .history-details-content p { margin: .25rem 0; }
+.history-retaliation { color: #e5ce91; font-weight: 650; }
